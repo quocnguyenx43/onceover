@@ -104,10 +104,13 @@ extension Coordinator {
     private func mask() {
         cancelRetype()
         Task {
-            let now = await focusedNow()
-            let front = NSWorkspace.shared.frontmostApplication.flatMap { isAllowed($0.bundleIdentifier ?? "") ? $0 : nil }
+            let now = await focusedNow(), allowed = isAllowed
             // An answer in a web page is not a text field, but it can have a selection.
-            let selection: String? = if let now { now.2 } else { await Self.away { front.flatMap { (AXUIElementCreateApplication($0.processIdentifier).value(kAXFocusedUIElementAttribute) as AXUIElement?)?.value(kAXSelectedTextAttribute) } } }
+            let selection = if let now { now.2 } else { await Self.away { FocusedField.selectionOutsideField(allowed: allowed) } }
+            if let now, now.1.isPartial, selection == nil {
+                // We see only a part of a long document. Never hide half of it and look finished.
+                return set(.note("Select the text first", good: false), close: 3)
+            }
             let text = selection.flatMap { $0.isEmpty ? nil : $0 } ?? now?.1.text ?? ""
             if hidden.current.contains(where: { text.contains($0.tag) }) { return restore(text, in: now, whole: selection?.isEmpty ?? true) }
             let items = PrivateData.find(in: text)

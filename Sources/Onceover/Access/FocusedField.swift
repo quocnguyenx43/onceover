@@ -17,6 +17,8 @@ struct FocusedField: @unchecked Sendable {
         var start: Int
         /// The selection, relative to `text`.
         var selection: NSRange
+        /// True for a long document: `text` is only the part around the cursor.
+        var isPartial = false
         var caret: Int { selection.location + selection.length }
         func string(in range: NSRange) -> String? {
             let ns = text as NSString
@@ -48,6 +50,15 @@ struct FocusedField: @unchecked Sendable {
         return FocusedField(element: element, pid: pid, bundleID: bundleID)
     }
 
+    /// The selected text of a page that is not a text field, such as an answer in an AI chat. The same rules apply.
+    static func selectionOutsideField(allowed: (String) -> Bool) -> String? {
+        guard AXIsProcessTrusted(), !IsSecureEventInputEnabled(), let app = NSWorkspace.shared.frontmostApplication, let id = app.bundleIdentifier, allowed(id) else { return nil }
+        let target = AXUIElementCreateApplication(app.processIdentifier)
+        AXUIElementSetMessagingTimeout(target, 0.4)
+        guard let element: AXUIElement = target.value(kAXFocusedUIElementAttribute), element.isSurelyNotPassword else { return nil }
+        return element.value(kAXSelectedTextAttribute)
+    }
+
     func read() -> Snapshot? {
         guard !IsSecureEventInputEnabled(), element.isSurelyNotPassword else { return nil }
         guard let selection = element.range(kAXSelectedTextRangeAttribute) else { return nil }
@@ -55,7 +66,7 @@ struct FocusedField: @unchecked Sendable {
         if count > Self.window {
             let start = max(0, selection.location - Self.window / 2), range = NSRange(location: start, length: min(count, start + Self.window) - start)
             if let text: String = element.value(kAXStringForRangeParameterizedAttribute, for: range), NSMaxRange(selection) <= NSMaxRange(range) {
-                return Snapshot(text: text, start: start, selection: NSRange(location: selection.location - start, length: selection.length))
+                return Snapshot(text: text, start: start, selection: NSRange(location: selection.location - start, length: selection.length), isPartial: true)
             }
         }
         guard let text: String = element.value(kAXValueAttribute) else { return nil }
