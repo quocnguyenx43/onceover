@@ -41,14 +41,14 @@ enum TextWriter {
         let count = board.changeCount
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
             guard board.changeCount == count else { return }
-            board.clearContents()
+            board.prepareForNewContents(with: .currentHostOnly)
             board.writeObjects(old.map { types in let item = NSPasteboardItem(); types.forEach { item.setData($0.1, forType: $0.0) }; return item })
         }
     }
 
     static func copy(_ text: String) {
         let board = NSPasteboard.general
-        board.clearContents()
+        board.prepareForNewContents(with: .currentHostOnly)   // not to the person's other devices
         board.setString(text, forType: .string)
         for name in ["org.nspasteboard.ConcealedType", "org.nspasteboard.TransientType"] { board.setString("", forType: .init(name)) }
     }
@@ -63,12 +63,14 @@ enum TextWriter {
 extension FocusedField {
     /// Replaces a range, and puts the cursor back. Returns false if the app refused, is not in front, or the text changed.
     func replace(_ range: NSRange, expecting old: String, with new: String, in expected: Snapshot) -> Bool {
-        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid, let now = read(), now.string(in: range) == old, now.text == expected.text else { return false }
+        guard hasKeyboard, let now = read(), now.string(in: range) == old, now.text == expected.text else { return false }
         let caret = now.caret, shift = (new as NSString).length - range.length
         let tail = NSRange(location: NSMaxRange(range), length: caret - NSMaxRange(range))
         if select(range, in: now) {
+            // The person can switch to another app at any moment.
+            guard hasKeyboard else { return false }
             TextWriter.type(new)
-        } else if tail.length >= 0, tail.length <= 80, now.selection.length == 0, let rest = now.string(in: tail), !rest.contains(where: \.isNewline) {
+        } else if tail.length >= 0, tail.length <= 80, now.selection.length == 0, let rest = now.string(in: tail), !rest.contains(where: \.isNewline), hasKeyboard {
             // The app does not let us select: delete back to the mistake and type the rest again.
             TextWriter.press(51, times: old.count + rest.count)
             TextWriter.type(new + rest)

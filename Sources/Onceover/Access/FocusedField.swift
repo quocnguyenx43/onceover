@@ -8,7 +8,7 @@ struct FocusedField: @unchecked Sendable {
     let pid: pid_t
     let bundleID: String
 
-    enum Problem: Error { case noPermission, noTextField, password }
+    enum Problem: Error { case noPermission, noTextField, password, blocked }
 
     /// Text around the cursor. Long documents are read in part.
     struct Snapshot: Equatable, Sendable {
@@ -26,11 +26,13 @@ struct FocusedField: @unchecked Sendable {
 
     static let window = 3000
 
-    static func focused() throws -> FocusedField {
+    /// `allowed` gets the bundle identifier of the app in front, before anything is read from it.
+    static func focused(allowed: (String) -> Bool) throws -> FocusedField {
         guard AXIsProcessTrusted() else { throw Problem.noPermission }
         guard !IsSecureEventInputEnabled() else { throw Problem.password }
-        guard let app = NSWorkspace.shared.frontmostApplication else { throw Problem.noTextField }
-        return try focused(in: app.processIdentifier, bundleID: app.bundleIdentifier ?? "")
+        guard let app = NSWorkspace.shared.frontmostApplication, let id = app.bundleIdentifier else { throw Problem.noTextField }
+        guard allowed(id) else { throw Problem.blocked }
+        return try focused(in: app.processIdentifier, bundleID: id)
     }
 
     static func focused(in pid: pid_t, bundleID: String) throws -> FocusedField {
@@ -39,14 +41,15 @@ struct FocusedField: @unchecked Sendable {
         guard let element: AXUIElement = app.value(kAXFocusedUIElementAttribute) else { throw Problem.noTextField }
         AXUIElementSetMessagingTimeout(element, 0.4)
         // Look at the kind of field before its value: a password is never read.
-        let role: String = element.value(kAXRoleAttribute) ?? "", subrole: String = element.value(kAXSubroleAttribute) ?? ""
-        if subrole == kAXSecureTextFieldSubrole { throw Problem.password }
+        guard let role: String = element.value(kAXRoleAttribute), !role.isEmpty else { throw Problem.noTextField }
+        guard element.isSurelyNotPassword else { throw Problem.password }
         let isText = [kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole].contains(role) || element.isSettable(kAXSelectedTextRangeAttribute)
         guard isText, element.range(kAXSelectedTextRangeAttribute) != nil else { throw Problem.noTextField }
         return FocusedField(element: element, pid: pid, bundleID: bundleID)
     }
 
     func read() -> Snapshot? {
+        guard !IsSecureEventInputEnabled(), element.isSurelyNotPassword else { return nil }
         guard let selection = element.range(kAXSelectedTextRangeAttribute) else { return nil }
         let count: Int = element.value(kAXNumberOfCharactersAttribute) ?? 0
         if count > Self.window {
@@ -172,6 +175,12 @@ struct FocusedField: @unchecked Sendable {
 
     func putCaret(at position: Int, in snapshot: Snapshot) { _ = select(NSRange(location: position, length: 0), in: snapshot) }
 
+    /// True if this field still has the keyboard, and its app is in front.
+    var hasKeyboard: Bool {
+        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid, let now: AXUIElement = AXUIElementCreateApplication(pid).value(kAXFocusedUIElementAttribute) else { return false }
+        return CFEqual(now, element)
+    }
+
     var selectedText: String? { (element.value(kAXSelectedTextAttribute) as String?).flatMap { $0.isEmpty ? nil : $0 } }
 
     /// Chrome and Electron build their accessibility tree only after someone asks for it, each in its own way.
@@ -203,6 +212,16 @@ extension AXUIElement {
     }
 
     func value<T>(_ name: String, for range: NSRange) -> T? { parameterized(name, range) as? T }
+
+    /// If the app does not answer, the field counts as a password.
+    var isSurelyNotPassword: Bool {
+        var value: CFTypeRef?
+        switch AXUIElementCopyAttributeValue(self, kAXSubroleAttribute as CFString, &value) {
+        case .success: return value as? String != kAXSecureTextFieldSubrole
+        case .noValue, .attributeUnsupported: return true
+        default: return false
+        }
+    }
 
     func isSettable(_ name: String) -> Bool {
         var settable: DarwinBoolean = false

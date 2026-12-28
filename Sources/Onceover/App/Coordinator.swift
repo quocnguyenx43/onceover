@@ -34,6 +34,8 @@ final class Coordinator {
     var sentMistake: SentMistake?
     var draft: DraftRequest?
     var hidden = HiddenValues()
+    var maskTarget: (FocusedField, FocusedField.Snapshot, String?)?
+    var lastWordSentence = ""
 
     init(state: AppState) {
         self.state = state
@@ -56,7 +58,7 @@ final class Coordinator {
         center.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.clear() } }
         mouse = NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved) { [weak self] _ in MainActor.assumeIsolated { self?.mouseMoved() } }
         switched(to: NSWorkspace.shared.frontmostApplication)
-        windows.open(state.preferences.didOnboard ? nil : .intro)
+        if !state.preferences.didOnboard { windows.open(.intro) }
     }
 
     private func watchPermission() {
@@ -122,7 +124,9 @@ final class Coordinator {
     /// A click or a scroll: the marks are in the wrong place now.
     private func moved() {
         guard retype == nil else { return }
-        underlines.hide(); chip.hide(); popover.hide()
+        underlines.hide(); popover.hide()
+        undo = nil
+        hideHint()
         edit += 1
         quickCheck?.cancel()
         quickCheck = Task {
@@ -134,16 +138,27 @@ final class Coordinator {
 
     private func switched(to app: NSRunningApplication?) {
         cancelRetype()
-        clear()
+        stopWork()
         guard let app else { return }
         FocusedField.wakeUp(app)
         quiet()
     }
 
-    var canCheck: Bool {
-        guard state.hasPermission, state.preferences.checking, !state.isPaused, let id = NSWorkspace.shared.frontmostApplication?.bundleIdentifier else { return false }
-        return id != Bundle.main.bundleIdentifier && state.preferences.rule(for: id) != .off
+    /// Forgets the field. Nothing that was already planned can read it later.
+    private func stopWork() {
+        edit += 1
+        undo = nil; field = nil; snapshot = nil
+        quickCheck?.cancel(); slowCheck?.cancel()
+        clear()
     }
+
+    /// The apps that we can read at this moment.
+    var isAllowed: @Sendable (String) -> Bool {
+        let preferences = state.preferences, own = Bundle.main.bundleIdentifier, isOn = state.hasPermission && !state.isPaused
+        return { id in isOn && id != own && preferences.rule(for: id) != .off }
+    }
+
+    var canCheck: Bool { state.preferences.checking && isAllowed(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? Bundle.main.bundleIdentifier ?? "") }
 
     // MARK: Checking
 
@@ -155,12 +170,12 @@ final class Coordinator {
 
     @discardableResult
     func read() async -> Bool {
-        let now = edit
+        let now = edit, allowed = isAllowed
         let result = await Self.away { () -> (FocusedField, FocusedField.Snapshot)? in
-            guard let field = try? FocusedField.focused(), let snapshot = field.read() else { return nil }
+            guard let field = try? FocusedField.focused(allowed: allowed), let snapshot = field.read() else { return nil }
             return (field, snapshot)
         }
-        guard now == edit else { return false }
+        guard now == edit, !state.isPaused else { return false }
         guard let (new, text) = result else { field = nil; snapshot = nil; return false }
         if field.map({ !CFEqual($0.element, new.element) }) ?? true { known = []; offered = [] }
         field = new; snapshot = text
@@ -365,7 +380,7 @@ final class Coordinator {
         guard let undo, let field else { return }
         self.undo = nil
         edit += 1
-        offered.insert(undo.key); ignored.insert(undo.key)
+        offered.insert(undo.key)
         Task {
             guard await read(), let snapshot else { return }
             _ = await Self.away { field.replace(undo.range, expecting: undo.new, with: undo.old, in: snapshot) }
@@ -415,11 +430,12 @@ final class Coordinator {
 
     func pause() {
         state.pausedUntil = state.isPaused ? nil : .now + 3600
-        if state.isPaused { clear(); Task { try? await Task.sleep(for: .seconds(3601)); if !state.isPaused { quiet() } } }
+        if state.isPaused { stopWork(); Task { try? await Task.sleep(for: .seconds(3601)); if !state.isPaused { quiet() } } }
         quiet()
     }
 
     func forget(_ m: Mistake) { marks.removeAll { $0.key == m.key }; if active?.key == m.key { active = nil }; known.remove(m.key); draw() }
+    func offerNoMore(_ m: Mistake) { offered.insert(m.key) }
     func checkAgain() { Task { await check(sentenceEnded: false, slow: false) } }
     func bump() -> Int { edit += 1; return edit }
     func isCurrent(_ number: Int) -> Bool { number == edit }
