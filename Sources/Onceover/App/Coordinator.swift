@@ -368,7 +368,8 @@ final class Coordinator {
         }
         // While Settings records new keys, every key belongs to it.
         if !ShortcutRecorder.isRecording { for (command, shortcut) in state.preferences.shortcuts { armed.commands[shortcut] = command } }
-        keys.armed.withLock { $0 = armed }
+        let final = armed
+        keys.armed.withLock { $0 = final }
     }
 
     // MARK: Fixing
