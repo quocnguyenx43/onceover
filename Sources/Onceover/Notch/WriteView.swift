@@ -1,0 +1,55 @@
+import SwiftUI
+
+/// Describe an idea, then read the text before it goes into the app.
+struct WriteView: View {
+    let card: WriteCard
+    let model: NotchModel
+    @State private var idea = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            switch card {
+            case .ask: field.focusIn()
+            case .working(let text): field.focusIn().onAppear { if idea.isEmpty { idea = text } }
+            case .result(let text):
+                CappedScroll(limit: 230) { FocusText(text, size: 18) }
+                    .opacity(model.isWorking ? 0.45 : 1)
+                    .animation(.easeOut(duration: 0.3), value: model.isWorking)
+                buttons(again: "R", main: "Insert", key: "tab") { model.state.perform(.insertDraft) }
+            case .failed(let text):
+                FocusText(text, size: 18)
+                buttons(main: "Try again", key: "R") { model.state.perform(.tryAgain) }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var field: some View {
+        TextField("", text: $idea, prompt: Text("Describe it in Vietnamese or English").foregroundStyle(NotchTone.around))
+            .textFieldStyle(.plain)
+            .font(.system(size: 19)).tracking(-0.19)
+            .foregroundStyle(.white.opacity(model.isWorking ? 0.6 : 1))
+            .tint(NotchTone.mint)
+            .focused($focused)
+            .disabled(model.isWorking)
+            .frame(height: 38)
+            .padding(.top, 5) // on the middle of the mark
+            .accessibilityLabel("Describe what to write")
+            .onSubmit {
+                let text = idea.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !text.isEmpty { model.state.perform(.describe(text)) }
+            }
+            .onAppear { Task { focused = true } }
+    }
+
+    private func buttons(again: String? = nil, main: String, key: String, action: @escaping () -> Void) -> some View {
+        HStack(spacing: 8) {
+            NotchButton(title: "Close", key: "esc") { model.state.perform(.close) }
+            if let again { NotchButton(title: "Try again", key: again) { model.state.perform(.tryAgain) }.disabled(model.isWorking) }
+            NotchButton(title: main, key: key, isMain: true, action: action).disabled(model.isWorking)
+        }
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .focusIn(delay: 0.05)
+    }
+}
