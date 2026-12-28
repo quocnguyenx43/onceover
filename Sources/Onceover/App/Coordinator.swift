@@ -48,6 +48,9 @@ final class Coordinator {
         state.perform = { [weak self] in self?.perform($0) }
         state.preferencesChanged = { [weak self] _ in self?.settingsChanged() }
         state.wordsChanged = { [weak self] in self?.recheck() }
+        ShortcutRecorder.recordingChanged = { [weak self] in self?.arm() }
+        windows.notchPoint = { [notch] in notch.markCenter }
+        windows.introFinished = { [weak self] in self?.set(.note("Ready", good: true), close: 1.6) }
         notch.show()
         watchPermission()
         let center = NSWorkspace.shared.notificationCenter
@@ -353,7 +356,8 @@ final class Coordinator {
         case .write, .mask, .menu: armed.escape = false
         default: armed.escape = hint
         }
-        for (command, shortcut) in state.preferences.shortcuts { armed.commands[shortcut] = command }
+        // While Settings records new keys, every key belongs to it.
+        if !ShortcutRecorder.isRecording { for (command, shortcut) in state.preferences.shortcuts { armed.commands[shortcut] = command } }
         keys.armed.withLock { $0 = armed }
     }
 
