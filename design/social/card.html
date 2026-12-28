@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Onceover social card</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=block">
+<link rel="stylesheet" href="../tokens.css">
+<style>
+:root{--u:min(1vw,1.9vh);--tc-font:"Inter",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;overflow:hidden;background:url(../wallpaper/night.jpg) center/cover;color:#fff;font-family:var(--tc-font);display:flex;flex-direction:column;align-items:center}
+/* the notch, open on one real mistake */
+.notch{background:#000;width:calc(66*var(--u));padding:calc(4.4*var(--u)) calc(3.4*var(--u)) calc(3.2*var(--u));border-radius:0 0 calc(3.6*var(--u)) calc(3.6*var(--u));display:flex;align-items:center;gap:calc(2.6*var(--u));box-shadow:0 calc(3*var(--u)) calc(7*var(--u)) calc(-2*var(--u)) #000a}
+.notch img{width:calc(6.4*var(--u));flex:none}.notch b{display:block;font-weight:500;font-size:calc(3.1*var(--u));letter-spacing:-.018em;line-height:1.3}.notch span{color:var(--tc-notch-soft);font-size:calc(1.8*var(--u))}
+.go{margin-left:auto;background:#fff;color:#000;font-weight:500;font-size:calc(1.8*var(--u));border-radius:99px;padding:calc(1.1*var(--u)) calc(2.3*var(--u))}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:calc(1.6*var(--u));padding-bottom:calc(3*var(--u))}
+h1{margin:0;font-weight:500;font-size:calc(6.2*var(--u));line-height:1.08;letter-spacing:-.03em}
+.name{display:flex;gap:calc(1*var(--u));align-items:center;justify-content:center;font-size:calc(2.2*var(--u));font-weight:500}.name img{width:calc(3.8*var(--u))}
+@media(max-aspect-ratio:11/10){:root{--u:1.22vw}h1{font-size:calc(8*var(--u))}.name{font-size:calc(3*var(--u))}.name img{width:calc(5*var(--u))}main{gap:calc(4*var(--u))}}
+</style>
+</head>
+<body>
+<div class="notch"><img src="../logo/state-mistake.svg" alt=""><div><b>forward to meeting</b><span>After "look forward to", use the ‑ing form</span></div><div class="go">Retype</div></div>
+<main><h1>Write in any app.<br>Get it right yourself.</h1><div class="name"><img src="../logo/mark-color.svg" alt="">Onceover</div></main>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Onceover mock</title>
+<meta name="claude:search" content="Interactive mock of Onceover, a macOS notch app that finds English mistakes in any app and makes you retype them. It opens with a full-screen intro over a blurred desktop, where a line of light in glass floats, then settles in the notch. Try fixing with Tab, practice mode, next word, describe and write, masking, stats, vocab, settings and first run. Similar to Grammarly, NotchNook and Dynamic Island prototypes.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<canvas id="fxb" aria-hidden="true"></canvas>
+
+<header id="menubar"><b>Onceover</b><button id="mb-app" type="button">Menu</button><span class="grow"></span><span id="mb-state"></span><time id="clock"></time></header>
+
+<main id="desk">
+  <section id="v-loop" class="hero"><h1>Sai thì nó nhắc. Gõ lại cho đúng.</h1><p>Onceover sống trong notch và đi theo qua mọi app trên Mac.</p></section>
+
+  <section id="w-mail" class="win" aria-label="Mail, new message">
+    <div class="tb"><button class="close" type="button" aria-label="Close window"></button><i></i><i></i><b>New message</b></div>
+    <dl class="mailhead"><dt>To</dt><dd>Anna</dd><dt>Subject</dt><dd>Friday report</dd></dl>
+    <div class="ed" id="ed-mail"></div>
+  </section>
+
+  <section id="w-chat" class="win" aria-label="Team chat">
+    <div class="tb"><button class="close" type="button" aria-label="Close window"></button><i></i><i></i><b>Team chat</b></div>
+    <div id="chatlog" class="log"></div>
+    <div class="composer"><div class="ed" id="ed-chat"></div><button id="chat-send" class="pri" type="button">Send</button></div>
+  </section>
+
+  <section id="w-ai" class="win" aria-label="AI chat">
+    <div class="tb"><button class="close" type="button" aria-label="Close window"></button><i></i><i></i><b>AI chat</b></div>
+    <div id="ailog" class="log"></div>
+    <div class="composer"><div class="ed" id="ed-ai"></div><div class="col"><button id="ai-mask" type="button">Mask</button><button id="ai-send" class="pri" type="button">Send</button></div></div>
+  </section>
+
+  <section id="w-stats" class="win wide" aria-label="Stats"><div class="tb"><button class="close" type="button" aria-label="Close window"></button><i></i><i></i><b>Stats</b></div><div id="stats" class="body"></div></section>
+  <section id="w-words" class="win" aria-label="Words"><div class="tb"><button class="close" type="button" aria-label="Close window"></button><i></i><i></i><b>Words</b></div><div id="words" class="body"></div></section>
+  <section id="w-set" class="win wide" aria-label="Settings"><div class="tb"><button class="close" type="button" aria-label="Close window"></button><i></i><i></i><b>Settings</b></div><div id="set" class="split"></div></section>
+  <section id="w-first" class="win small" aria-label="Welcome"><div class="tb"><button class="close" type="button" aria-label="Close window"></button><i></i><i></i></div><div id="first" class="body"></div></section>
+
+  <section id="w-logo" class="win wide" aria-label="Logo"><div class="tb"><button class="close" type="button" aria-label="Close window"></button><i></i><i></i><b>Logo</b></div><div id="logo" class="body"></div></section>
+
+  <section id="w-src" class="win wide" aria-label="Nguồn tham khảo"><div class="tb"><button class="close" type="button" aria-label="Close window"></button><i></i><i></i><b>Nguồn tham khảo</b></div>
+    <div class="body src">
+      <h2>Bản mock này học từ đâu</h2>
+      <table class="stack"><thead><tr><th>Nguồn</th><th>Lấy gì</th><th>Nằm ở đâu trong mock</th></tr></thead><tbody>
+        <tr><td><a href="https://openai.com" target="_blank" rel="noopener">OpenAI Skydive</a>, phim hero</td><td>Hạt bụi gom thành hình, tan ra, khung cuối trùng khung đầu</td><td>Vòng lặp trên desktop</td></tr>
+        <tr><td><a href="https://github.com/LumenJSN/Aris" target="_blank" rel="noopener">Aris</a>, phim ra mắt</td><td>Notch đen kéo dài xuống, dấu nhỏ cạnh notch, thẻ xác nhận</td><td>Notch khi luyện viết và khi che dữ liệu</td></tr>
+        <tr><td><a href="https://lo.cafe" target="_blank" rel="noopener">NotchNook</a></td><td>Notch nở ra có độ nảy, nền desktop nhiều màu</td><td>Chuyển động mở và đóng, màu nền</td></tr>
+        <tr><td>Alcove, Wispr Flow</td><td>Notch nhận chuột trực tiếp, chữ chảy thành dòng</td><td>Đốm sáng đi từ chỗ sai lên notch</td></tr>
+        <tr><td>Perplexity, màn mở app</td><td>Không có cửa sổ, làm mờ desktop thật, logo 3D ở giữa</td><td>Màn "Mở app"</td></tr>
+        <tr><td>Bộ icon Lumin</td><td>Một nét liền, đầu tròn, tự cắt nhau một vòng</td><td>Logo và mọi trạng thái của notch</td></tr>
+      </tbody></table>
+      <h2>Skill đã dùng</h2>
+      <table class="stack"><thead><tr><th>Skill</th><th>Dùng để</th></tr></thead><tbody>
+        <tr><td>frontend-design (Anthropic)</td><td>Chỉ một thứ nổi bật là vòng lặp, còn lại giữ yên</td></tr>
+        <tr><td>antislop-ui</td><td>Nút nào cũng chạy, số mẫu có ghi chú, không có bốn thẻ số bằng nhau</td></tr>
+        <tr><td>macos-design-skill</td><td>Cửa sổ, font hệ thống, bo góc, sáng và tối</td></tr>
+        <tr><td>shader-skills</td><td>Viết shader nền: nhiễu, chuyển màu, chống sọc màu</td></tr>
+        <tr><td>superpowers</td><td>Spec và kế hoạch trước khi làm mock</td></tr>
+      </tbody></table>
+      <p class="note">Hình và code trong mock được viết mới, không chép từ các app trên.</p>
+    </div></section>
+</main>
+
+<canvas id="fxt" aria-hidden="true"></canvas>
+<div id="aura" aria-hidden="true"></div>
+<div id="intro" hidden><div class="veil v1"></div><div class="veil v2"></div><div class="veil v3"></div><div class="shade"></div>
+  <canvas id="metal" aria-hidden="true"></canvas><div id="flatmark"></div>
+  <div class="lines"><h2>Write in any app. Get it right yourself.</h2><p>Onceover finds the mistake. You type it again, and it sticks.</p><button type="button" class="pri" id="intro-go">Get started</button></div>
+  <button type="button" id="intro-skip">Skip intro</button></div>
+<div id="pop" role="dialog" aria-label="Mistake" hidden></div>
+
+<div id="notch"><div id="shape"></div><span id="ear" aria-live="polite"></span>
+  <button id="mark" type="button" aria-label="Open Onceover menu"><span class="glyph" id="glyph"></span></button>
+  <div id="nin"></div></div>
+
+<div id="keycap" aria-hidden="true"></div>
+
+<footer id="bar"><p id="say">Tự chạy mãi. Bấm vào cửa sổ bất kỳ để tự dùng thử.</p>
+  <nav id="scenes" aria-label="Các màn"></nav></footer>
+
+<script src="engine.js"></script>
+<script src="mark.js"></script>
+<script src="fx.js"></script>
+<script src="intro.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

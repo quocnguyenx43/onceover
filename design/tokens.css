@@ -1,0 +1,49 @@
+/* Onceover design tokens. Import this file; do not retype the values. */
+:root {
+  /* the line: mistake, retype, correct */
+  --tc-coral: #ff8f73;
+  --tc-white: #ffffff;
+  --tc-mint: #8ff0c4;
+  --tc-line: linear-gradient(90deg, var(--tc-coral), var(--tc-white) 48%, var(--tc-mint));
+
+  /* surfaces and text */
+  --tc-black: #000000;        /* the notch and everything that belongs to it */
+  --tc-night: #05070d;        /* logo tile, dark sections */
+  --tc-ink: #10162a;          /* text and main button on light */
+  --tc-soft: #53607c;         /* second text on light */
+  --tc-paper: #fbfcfe;        /* light surface */
+  --tc-notch-soft: #949cac;   /* second text on black */
+  --tc-notch-off: #686f7e;    /* letters not typed yet, large text only */
+
+  /* sky: the background. Use wallpaper/*.jpg, or this when an image is not possible */
+  --tc-sky-night: linear-gradient(180deg, #0d2481, #0a2bac 60%, #1f64dd);
+  --tc-sky-day: linear-gradient(180deg, #1d50e7, #1d7cfc 60%, #61b5fe);
+  --tc-ice: #dbeafe;
+  --tc-peach: #ffe3da;
+  --tc-mist: #d3f7e6;
+
+  /* underlines in text */
+  --tc-typo: #c92a2a;         /* on dark: #ff8b80 */
+  --tc-grammar: #1b4fe0;      /* on dark: #7fb0ff */
+
+  /* type */
+  --tc-font: -apple-system, BlinkMacSystemFont, "Inter", system-ui, "Segoe UI", sans-serif;
+  --tc-display: 500 clamp(32px, 5vw, 64px)/1.08 var(--tc-font);
+  --tc-title: 500 22px/1.3 var(--tc-font);
+  --tc-body: 400 16px/1.5 var(--tc-font);
+  --tc-small: 400 14px/1.45 var(--tc-font);
+  --tc-tight: -0.025em;       /* letter spacing of display; title uses -0.018em */
+
+  /* shape */
+  --tc-r-pill: 999px;         /* buttons, chips */
+  --tc-r-notch: 30px;         /* open notch, bottom corners */
+  --tc-r-window: 12px;
+  --tc-r-row: 12px;
+
+  /* motion */
+  --tc-ease: cubic-bezier(.22, 1, .36, 1);
+  --tc-in: 500ms;             /* content comes into focus */
+  --tc-out: 170ms;            /* content leaves */
+  --tc-word: 55ms;            /* delay between words */
+  --tc-flight: 620ms;         /* point of light, from the mistake to the mark */
+}
