@@ -57,13 +57,24 @@ actor ModelChecker {
         var prompt = "Describe: \(idea)"
         if !context.isEmpty { prompt = "Text before the cursor: \(context.suffix(400))\n" + prompt }
         if let old { prompt += "\nWrite it in a different way from this: \(old)" }
-        return try await ask("""
+        let answer = try await ask("""
         You write short English messages for a person. The person describes a message in Vietnamese or English. Write only that message, in natural and simple English, ready to send. No title, no explanation, no quotes, no placeholders in brackets. Do not add facts that the description does not give.
         Describe: xin nghỉ thứ 6, lịch sự, ngắn
         Hi, could I take this Friday off? Thank you.
         Describe: báo trễ 15 phút
         I'm running about 15 minutes late. Please start without me.
         """, prompt, tokens: 400, sampling: old == nil ? .greedy : .random(probabilityThreshold: 0.9))
+        return Self.withoutRepeat(answer, after: context)
+    }
+
+    /// "Hi Anna." is already in the field, and the model likes to write it again.
+    private static func withoutRepeat(_ text: String, after context: String) -> String {
+        let first = TextScope.sentence(at: 0, in: text), ns = text as NSString
+        guard NSMaxRange(first) < ns.length else { return text }
+        func plain(_ s: String) -> String { s.lowercased().filter { $0.isLetter || $0.isNumber } }
+        let start = plain(ns.substring(with: first))
+        guard !start.isEmpty, plain(context).hasSuffix(start) else { return text }
+        return ns.substring(from: NSMaxRange(first)).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// Replaces selected text: "make it shorter".

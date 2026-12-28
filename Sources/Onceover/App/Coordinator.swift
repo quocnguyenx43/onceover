@@ -73,8 +73,18 @@ final class Coordinator {
 
     // MARK: Events
 
+    /// True while the person types in the notch. Those keys say nothing about the app under it.
+    private var notchHasKeyboard: Bool {
+        switch state.notch {
+        case .write, .mask: true
+        case .retype(let card): card.inNotch
+        default: false
+        }
+    }
+
     private func receive(_ event: KeyTap.Event) {
         switch event {
+        case .typed where notchHasKeyboard, .moved where notchHasKeyboard: break
         case .taken(.tab): accept()
         case .taken(.escape): escape()
         case .taken(.undo): undoFix()

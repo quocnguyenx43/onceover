@@ -19,6 +19,7 @@ struct NotchView: View {
                     .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .focusEffectDisabled()
             .accessibilityLabel("Open Onceover menu")
             .offset(x: mark.x, y: mark.y - 22)
         }
