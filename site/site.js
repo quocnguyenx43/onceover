@@ -28,7 +28,7 @@ const quiet = () => show('rest');
 const card = (title, note, buttons = '') => `<div class="txt"><b>${title}</b><small>${note}</small></div>${buttons && `<div class="row">${buttons}</div>`}`;
 const later = '<button type="button" data-a="later">Later</button>', go = t => `<button type="button" class="pri" data-a="go">${t}<kbd>tab</kbd></button>`;
 nin.onclick = e => { const b = e.target.closest('[data-a],a'); if (!b) return; if (b.tagName === 'A') return quiet(); (act[b.dataset.a] || quiet)(); };
-$('mark').onclick = () => notch.classList.contains('menu') ? quiet() : show('rest', { width: 280, menu: true, html: [['how', 'How it works'], ['features', 'Features'], ['download', 'Get Onceover']].map(([i, l]) => `<a href="#${i}">${l}</a>`).join('') });
+$('mark').onclick = () => notch.classList.contains('menu') ? quiet() : show('rest', { width: 280, menu: true, html: [['how', 'How it works'], [$('features') ? 'features' : 'top', 'Features'], ['download', 'Get Onceover']].map(([i, l]) => `<a href="#${i}">${l}</a>`).join('') });
 addEventListener('keydown', e => {
   // Tab takes the offer in the notch. Without an offer, or from another control, it is a normal Tab.
   if (e.key === 'Tab' && !e.shiftKey && act.go && nin.firstElementChild && [document.body, $('line'), $('mark')].includes(document.activeElement)) { e.preventDefault(); return act.go(); }
@@ -121,6 +121,31 @@ const FEATURES = [
   ['Private', 'The checks run on your Mac. No account, no analytics, no network connection. Turn off any app, or pause it all.', [
     ['rest', '', rows('Apps', [app('Mail', 1), app('Notes', 1), app('Terminal', 0)]), 1900], ['off', 'Paused', rows('Apps', [app('Mail', 1), app('Notes', 1), app('Terminal', 0)]), 1700]]],
 ];
+// The page has two layouts. In b.html the first screen plays the features, and the notch of the page answers.
+if (document.body.classList.contains('all')) {
+  const names = ['Try it', ...FEATURES.map(f => f[0])], play = $('play'); let now = 0, at = 0, tick = 0, chosen = false, inView = true, last = '';
+  $('chips').innerHTML = names.map((n, i) => `<button type="button" aria-pressed="${!i}">${n}</button>`).join('');
+  const next = () => { if (++at >= FEATURES[now - 1][2].length) { at = 0; if (!chosen) return pick(now % FEATURES.length + 1); } frame(); };
+  function frame() {
+    clearTimeout(tick); const [f, n, body, ms] = FEATURES[now - 1][2][at], key = Array.isArray(n) ? now + n[1] : '';
+    if (key && key === last && nin.querySelector('b')) { nin.querySelector('b').innerHTML = n[0]; nin.querySelector('.track span')?.style.setProperty('--p', n[3] || 0); glyph.set(f, n[3]); if (!n[2]) nin.querySelector('.row')?.remove(); if (n[3] && !nin.querySelector('.track')) last = ''; }
+    if (key && key !== last) show(f, { html: card(n[0] + (n[3] ? `<span class="track" style="display:block"><span style="--p:${n[3]}"></span></span>` : ''), n[1], n[2] && `<button type="button" class="pri" data-a="go">${n[2].replace('<small>tab</small>', '<kbd>tab</kbd>')}</button>`), on: { go: next } });
+    if (!key) show(f, { ear: n }); if (n[3]) glyph.set(f, n[3]); last = key; play.innerHTML = body;
+    if (inView && !still.matches) tick = setTimeout(next, ms);
+  }
+  function pick(i) {
+    if (retype) undo(); clearTimeout(tick); clearTimeout(timer); edit++; now = i; at = 0; last = '';
+    [...$('chips').children].forEach((b, k) => { b.ariaPressed = k === i; if (k === i) $('chips').scrollTo({ left: b.offsetLeft - $('chips').clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' }); });
+    $('hero').hidden = $('herotip').hidden = !!i; play.hidden = !i; $('about').textContent = i ? FEATURES[i - 1][1] : 'Onceover underlines your English mistakes in any Mac app. You type the correct words, and they stick.';
+    if (i) frame(); else { quiet(); line.value = 'I look forward to meet you.'; marks = []; draw(); timer = setTimeout(look, 500); }
+  }
+  $('chips').onclick = e => { const b = e.target.closest('button'); if (b) { chosen = true; pick([...$('chips').children].indexOf(b)); } };
+  // If nobody touches the sentence, the features play by themselves.
+  $('about').textContent = 'Onceover underlines your English mistakes in any Mac app. You type the correct words, and they stick.';
+  const touched = () => { chosen = true; }; line.addEventListener('focus', touched); line.addEventListener('input', touched);
+  if (!still.matches) setTimeout(() => { if (!chosen && !retype && scrollY < innerHeight / 3) pick(1); }, 9000);
+  new IntersectionObserver(e => { const was = inView; inView = e[0].isIntersecting; clearTimeout(tick); if (now && inView && !was) { last = ''; frame(); } else if (!inView) quiet(); }, { threshold: .3 }).observe($('demo'));
+} else {
 const box = $('stage'), cut = box.querySelector('.cut'), win = box.querySelector('.win'), face = new Mark(box.querySelector('.m'), 'rest', { width: 8 }); let now = 0, step2 = 0, tick = 0, chosen = false, inView = false, last = '';
 $('list').innerHTML = FEATURES.map(([name, text]) => `<li><button type="button" aria-expanded="false"><b>${name}</b><span><span>${text}</span></span></button></li>`).join('');
 function frame() {
@@ -134,6 +159,7 @@ function pick(i) { now = i; step2 = 0; $('list').querySelectorAll('button').forE
 // It goes through the list by itself. When you choose one, it stays there.
 $('list').onclick = e => { const b = e.target.closest('button'); if (b) { chosen = true; pick([...$('list').querySelectorAll('button')].indexOf(b)); } };
 pick(0); new IntersectionObserver(e => { inView = e[0].isIntersecting; clearTimeout(tick); if (inView) frame(); }, { threshold: .4 }).observe(box);
+}
 
 // ---------- download ----------
 new IntersectionObserver(e => $('download').classList.toggle('seen', e[0].isIntersecting), { threshold: .45 }).observe($('download'));
