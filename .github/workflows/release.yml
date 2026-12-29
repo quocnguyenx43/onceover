@@ -13,7 +13,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Tools
         run: rustup target add aarch64-apple-darwin && swift --version
       - name: Test
@@ -24,7 +24,10 @@ jobs:
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/Onceover-*.dmg --title "Onceover ${GITHUB_REF_NAME#v}" --notes-file docs/release-notes.md --draft
+        run: |
+          # A run that failed can leave a draft behind. Never touch a release that is already public.
+          if [ "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2>/dev/null)" = true ]; then gh release delete "$GITHUB_REF_NAME" --yes; fi
+          gh release create "$GITHUB_REF_NAME" dist/Onceover-*.dmg --title "Onceover ${GITHUB_REF_NAME#v}" --notes-file docs/release-notes.md --draft
       - name: Point the Homebrew cask at it
         run: |
           version="${GITHUB_REF_NAME#v}"
