@@ -6,7 +6,7 @@ ifeq ($(shell xcode-select -p),/Library/Developer/CommandLineTools)
 TEST_FLAGS := -Xswiftc -F$(CLT)/Frameworks -Xlinker -F$(CLT)/Frameworks -Xlinker -rpath -Xlinker $(CLT)/Frameworks -Xlinker -rpath -Xlinker $(CLT)/usr/lib
 endif
 
-.PHONY: harper test app dmg preview run clean
+.PHONY: harper test app dmg preview site run clean
 
 harper:
 	scripts/build-harper.sh
@@ -22,6 +22,13 @@ dmg: app
 
 preview: harper
 	swift run Onceover --preview dist/preview
+
+# The page uses the logo, the rules and the sky of the design system
+site:
+	mkdir -p dist/site
+	cp site/* design/tokens.css design/mock/mark.js design/mock/engine.js dist/site/
+	cp -R design/logo design/wallpaper dist/site/
+	node scripts/sky.js > dist/site/sky.js
 
 run: app
 	open dist/Onceover.app

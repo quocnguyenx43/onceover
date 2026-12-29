@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Onceover for Mac</title>
+<meta name="claude:search" content="Landing page of Onceover, a Mac app that underlines English mistakes in any app and makes you retype them. The page is a working demo: fix a sentence with the notch at the top, send a chat message, describe a message in Vietnamese, choose an IELTS target and hide personal data. Deep blue sky, one line that turns from a wave into a tick.">
+<meta name="description" content="Onceover underlines your English mistakes in any Mac app. You type the correct words yourself, so you stop making the same mistake.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="logo/favicon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<div id="notch"><div id="shape"></div><span id="ear" aria-live="polite"></span><button id="mark" type="button" aria-label="Open the menu"><span id="glyph"></span></button><div id="nin" aria-live="polite"></div></div>
+<canvas id="light" aria-hidden="true"></canvas>
+
+<header id="top">
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="in">
+    <h1>Write in any app. Get&nbsp;it&nbsp;right yourself.</h1>
+    <p class="sub">Onceover underlines your English mistakes in any Mac app. You type the correct words, and they stick.</p>
+    <div class="line" id="hero"></div>
+    <p class="tip" id="herotip">This sentence has a mistake. Look at the notch, or write your own sentence.</p>
+    <p class="get"><a class="pill light" href="#download">Get Onceover</a><span>For macOS 26 on Apple silicon</span></p>
+  </div>
+</header>
+
+<main>
+<section id="how" class="night"><div class="stick">
+  <div id="big"></div>
+  <div class="steps"><h2 data-s="0">A wave under your mistake.</h2><h2 data-s="1">You go around once, and type it again.</h2><h2 data-s="2">It becomes a tick.</h2></div>
+</div></section>
+
+<section id="chat" class="ice"><div class="two">
+  <div><h2>Return is never blocked</h2><p>In a chat, your message goes out at once. If it had a mistake, the notch offers that sentence once, after it is gone. Nobody waits for grammar.</p></div>
+  <div class="window"><div class="log" id="log"><p>Is the report ready?</p></div><form id="say"><input id="msg" aria-label="Message" autocomplete="off" autocapitalize="off" spellcheck="false" value="Yes, he need one more day"><button class="pill ink">Send</button></form></div>
+</div></section>
+
+<section id="write" class="paper"><div class="two flip">
+  <div><h2>Think in Vietnamese. Send English.</h2><p>Press <kbd>⌃⌥Space</kbd> and describe what you want to say. Onceover writes a short message at your cursor. You read it first, then press Tab.</p></div>
+  <div class="ideas" id="ideas"></div>
+</div></section>
+
+<section id="band" class="peach"><div class="col">
+  <h2>It stops you at your level</h2>
+  <p>Choose an IELTS target. Easy mistakes stop you first. Harder ones keep a thin underline until you are ready. The band is a difficulty level, not a score.</p>
+  <div class="seg" role="group" aria-label="IELTS target" id="bands"></div>
+  <p class="para" id="para"></p>
+  <p class="soft" id="bandnote" aria-live="polite"></p>
+</div></section>
+
+<section id="hide" class="mist"><div class="two">
+  <div><h2>Hide names before you ask an AI</h2><p>Press <kbd>⌃⌥M</kbd> before you paste. Names, phone numbers, emails and keys become tags. Press it again on the answer, and the real values come back. Always check the list: some data can be missed.</p></div>
+  <div class="window"><p class="msg" id="secret"></p><div class="row"><button type="button" class="pill ink" id="mask">Hide details</button></div></div>
+</div></section>
+
+<section id="private" class="night"><div class="col">
+  <h2>Your text stays on your Mac</h2>
+  <dl>
+    <div><dt>The checks run on your Mac</dt><dd><a href="https://github.com/Automattic/harper">Harper</a>, an open source grammar checker, and Apple's on-device model. The app makes no network connection.</dd></div>
+    <div><dt>No account, no analytics</dt><dd>Your statistics are one small file on your Mac. One button deletes it.</dd></div>
+    <div><dt>Password fields are never read</dt><dd>You can also turn off any app, or pause everything for an hour.</dd></div>
+    <div><dt>It asks for one strong permission</dt><dd>Accessibility lets Onceover read the field you write in, and type the fix. macOS asks you first.</dd></div>
+  </dl>
+</div></section>
+
+<section id="download"><div class="col">
+  <h2>Go once around.</h2>
+  <p class="get"><a class="pill light" href="https://github.com/quocnguyenx43/onceover/releases/latest">Download for Mac</a><a class="plain" href="https://github.com/quocnguyenx43/onceover">Source on GitHub</a></p>
+  <ol>
+    <li>Open the disk image, and drag Onceover to Applications.</li>
+    <li>Open it. The app is not notarized by Apple yet, so macOS blocks it once. Go to System Settings, Privacy &amp; Security, and click Open Anyway.</li>
+    <li>Allow Accessibility, and choose your target.</li>
+  </ol>
+  <p class="fine">Needs macOS 26 and Apple silicon. The harder checks and the writer need Apple Intelligence. This page is a demo with about 40 rules; the app knows many more.</p>
+</div></section>
+</main>
+
+<script src="engine.js"></script>
+<script src="mark.js"></script>
+<script src="sky.js"></script>
+<script src="site.js"></script>
+</body>
+</html>
