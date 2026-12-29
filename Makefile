@@ -33,13 +33,10 @@ site:
 	sed -i '' 's/VERSION/$(VERSION)/' dist/site/index.html
 	cp dist/Onceover-$(VERSION).dmg dist/site/Onceover.dmg   # from make dmg
 
-# Two addresses with the same page. People get onceover.quocnguyenx43.pages.dev. It is a branch address, and Cloudflare
-# hides those from search engines, so onceover.quocnguyenx43.workers.dev is the one that they find.
-# Needs `npx wrangler@$(WRANGLER) login` once.
+# https://getonceover.pages.dev. Needs `npx wrangler@$(WRANGLER) login` once.
 WRANGLER := 4.177.0
 deploy: site
-	npx --yes wrangler@$(WRANGLER) deploy
-	npx --yes wrangler@$(WRANGLER) pages deploy dist/site --project-name quocnguyenx43 --branch onceover --commit-dirty=true
+	npx --yes wrangler@$(WRANGLER) pages deploy dist/site --project-name getonceover --branch main --commit-dirty=true
 
 run: app
 	open dist/Onceover.app

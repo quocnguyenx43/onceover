@@ -1,6 +1,0 @@
-{
-  // The landing page on Cloudflare. `make deploy` builds it and puts it online.
-  "name": "onceover",
-  "compatibility_date": "2026-12-17",
-  "assets": { "directory": "dist/site" }
-}
