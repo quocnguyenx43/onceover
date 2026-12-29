@@ -52,6 +52,8 @@ final class Coordinator {
         windows.notchPoint = { [notch] in notch.markCenter }
         windows.introFinished = { [weak self] in self?.set(.note("Ready", good: true), close: 1.6) }
         notch.show()
+        // The first check loads the dictionary. Do it before the first word.
+        Task.detached(priority: .utility) { _ = FastChecker.check("Hello") }
         watchPermission()
         let center = NSWorkspace.shared.notificationCenter
         center.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] note in

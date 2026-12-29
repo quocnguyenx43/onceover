@@ -2,52 +2,67 @@ import Foundation
 
 public enum PrivateData {
     /// Private values in reading order. The same value always gets the same tag.
-    public static func find(in text: String) -> [PrivateItem] {
+    /// `known` has the values that are hidden now. `numbers` has the last number used for each kind, also in older texts:
+    /// if two people got [NAME_1], the wrong name could come back.
+    public static func find(in text: String, known: Set<PrivateItem> = [], after numbers: [PrivateKind: Int] = [:]) -> [PrivateItem] {
         let string = text as NSString
-        var found: [(kind: PrivateKind, range: NSRange)] = []
-        // The order matters: a card number must not become a phone number.
-        for (kind, pattern) in patterns {
-            for range in pattern.ranges(in: text) where isValid(string.substring(with: range), kind) && !found.contains(where: { $0.range.overlaps(range) }) {
-                found.append((kind, range))
-            }
-        }
-        for range in names(in: string) where !found.contains(where: { $0.range.overlaps(range) }) { found.append((.name, range)) }
-
-        var items: [PrivateItem] = [], counts: [PrivateKind: Int] = [:]
-        for (kind, range) in found.sorted(by: { $0.range.location < $1.range.location }) {
+        var items: [PrivateItem] = [], counts = numbers
+        let tags = Dictionary(known.map { ($0.value, $0) }) { first, _ in first }
+        for (kind, range) in detect(in: text) {
             let value = string.substring(with: range)
             if items.contains(where: { $0.value == value }) { continue }
+            if let item = tags[value] { items.append(item); continue }
             // A text can already have tags in it, for example an AI answer.
             var tag: String
             repeat {
                 counts[kind, default: 0] += 1
                 tag = "[\(kind.rawValue)_\(counts[kind]!)]"
-            } while text.contains(tag)
+            } while text.contains(tag) || known.contains { $0.tag == tag }
             items.append(PrivateItem(kind: kind, value: value, tag: tag))
         }
         return items
     }
 
+    /// Every private value in the text, from left to right.
+    private static func detect(in text: String) -> [(kind: PrivateKind, range: NSRange)] {
+        let string = text as NSString
+        var found: [(kind: PrivateKind, range: NSRange)] = []
+        // The order matters: a card number must not become a phone number.
+        for (kind, pattern) in patterns {
+            for range in pattern.ranges(in: text).flatMap({ kind == .card ? cards(in: string, $0) : [$0] }) where isValid(string.substring(with: range), kind) && !found.contains(where: { $0.range.overlaps(range) }) {
+                found.append((kind, range))
+            }
+        }
+        for range in names(in: string) where !found.contains(where: { $0.range.overlaps(range) }) { found.append((.name, range)) }
+        return found.sorted { $0.range.location < $1.range.location }
+    }
+
+    /// Hides the places that `find` saw, and every other place with the same words.
+    /// An accent can be stored in two ways. Swift says that both are equal, but a search sees two different texts.
     public static func hide(_ items: Set<PrivateItem>, in text: String) -> String {
+        let string = text as NSString, tags = Dictionary(items.map { ($0.value, $0.tag) }) { first, _ in first }
+        var places = detect(in: text).compactMap { found in tags[string.substring(with: found.range)].map { (range: found.range, tag: $0) } }
         // The longest first: "Nguyễn Minh Anh" before "Minh".
-        let values = items.map(\.value).sorted { ($0.count, $0) > ($1.count, $1) }
-        let tags = Dictionary(items.map { ($0.value, $0.tag) }) { first, _ in first }
-        return replace(values, in: text, ends: true) { tags[$0] }
-    }
-
-    public static func restore(_ text: String, from items: Set<PrivateItem>) -> String {
-        let values = Dictionary(items.map { ($0.tag, $0.value) }) { first, _ in first }
-        return replace(Array(values.keys), in: text, ends: false) { values[$0] }
-    }
-
-    /// Replaces all words in one pass, so that a new text is never replaced again.
-    private static func replace(_ words: [String], in text: String, ends: Bool, with new: (String) -> String?) -> String {
-        guard !words.isEmpty else { return text }
-        let any = "(?:" + words.map(NSRegularExpression.escapedPattern).joined(separator: "|") + ")"
-        let regex = NSRegularExpression(ends ? #"(?<![\p{L}\p{M}\p{N}])"# + any + #"(?![\p{L}\p{M}\p{N}])"# : any)
+        for (value, tag) in tags.sorted(by: { ($0.key.count, $0.key) > ($1.key.count, $1.key) }) {
+            for form in Set([value, value.precomposedStringWithCanonicalMapping, value.decomposedStringWithCanonicalMapping].map { Array($0.utf16) }) {
+                let words = NSRegularExpression.escapedPattern(for: String(decoding: form, as: UTF16.self))
+                for range in NSRegularExpression(#"(?<![\p{L}\p{M}\p{N}])"# + words + #"(?![\p{L}\p{M}\p{N}])"#).ranges(in: text) where !places.contains(where: { $0.range.overlaps(range) }) {
+                    places.append((range, tag))
+                }
+            }
+        }
         let result = NSMutableString(string: text)
-        for range in regex.ranges(in: text).reversed() {
-            if let value = new((text as NSString).substring(with: range)) { result.replaceCharacters(in: range, with: value) }
+        for place in places.sorted(by: { $0.range.location > $1.range.location }) { result.replaceCharacters(in: place.range, with: place.tag) }
+        return result as String
+    }
+
+    /// Puts the real values back, in one pass. A tag with two different values stays: a wrong name is worse than no name.
+    public static func restore(_ text: String, from items: Set<PrivateItem>) -> String {
+        let values = Dictionary(grouping: items, by: \.tag).compactMapValues { Set($0.map(\.value)).count == 1 ? $0[0].value : nil }
+        guard !values.isEmpty else { return text }
+        let result = NSMutableString(string: text)
+        for range in NSRegularExpression(values.keys.map(NSRegularExpression.escapedPattern).joined(separator: "|")).ranges(in: text).reversed() {
+            if let value = values[(text as NSString).substring(with: range)] { result.replaceCharacters(in: range, with: value) }
         }
         return result as String
     }
@@ -72,6 +87,17 @@ public enum PrivateData {
         default: return true
         }
     }
+
+    /// A security code or a date after a card number looks like more digits of the card. So look at each run of digit groups.
+    private static func cards(in text: NSString, _ range: NSRange) -> [NSRange] {
+        let groups = digitGroups.ranges(in: text.substring(with: range)).map { NSRange(location: $0.location + range.location, length: $0.length) }
+        let runs = groups.indices.flatMap { first in groups.indices[first...].map { groups[first].union(groups[$0]) } }
+        return runs.sorted { $0.length > $1.length }.filter { run in
+            let digits = text.substring(with: run).compactMap(\.wholeNumberValue)
+            return (13...19).contains(digits.count) && passesLuhn(digits)
+        }
+    }
+    private static let digitGroups = NSRegularExpression(#"\d+"#)
 
     /// The check that every bank card number passes. Nine of ten random numbers do not.
     private static func passesLuhn(_ digits: [Int]) -> Bool {

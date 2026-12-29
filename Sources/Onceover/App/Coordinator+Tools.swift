@@ -8,7 +8,20 @@ struct DraftRequest { let field: FocusedField; let context: String; let selected
 struct HiddenValues {
     private(set) var items: Set<PrivateItem> = []
     private var added = Date.distantPast
-    mutating func add(_ new: Set<PrivateItem>) { if expired { items = [] }; items.formUnion(new); added = .now }
+    /// The last number of each kind. It is saved, without the values: an old text can still have [NAME_1] in it.
+    private(set) var numbers: [String: Int] = Storage.load("tag-numbers") ?? [:]
+
+    mutating func add(_ new: Set<PrivateItem>) {
+        if expired { items = [] }
+        items.formUnion(new)
+        added = .now
+        for item in new { numbers[item.kind.rawValue] = max(numbers[item.kind.rawValue] ?? 0, Int(item.tag.filter(\.isNumber)) ?? 0) }
+        Storage.save(numbers, as: "tag-numbers")
+    }
+
+    func find(in text: String) -> [PrivateItem] {
+        PrivateData.find(in: text, known: current, after: Dictionary(uniqueKeysWithValues: numbers.compactMap { name, number in PrivateKind(rawValue: name).map { ($0, number) } }))
+    }
     var expired: Bool { added.addingTimeInterval(3600) < .now }
     var current: Set<PrivateItem> { expired ? [] : items }
 }
@@ -113,7 +126,7 @@ extension Coordinator {
             }
             let text = selection.flatMap { $0.isEmpty ? nil : $0 } ?? now?.1.text ?? ""
             if hidden.current.contains(where: { text.contains($0.tag) }) { return restore(text, in: now, whole: selection?.isEmpty ?? true) }
-            let items = PrivateData.find(in: text)
+            let items = hidden.find(in: text)
             guard let now else { return set(.note("Click in a text field", good: false), close: 2.5) }
             guard !items.isEmpty else { return set(.note("Nothing to hide", good: false), close: 2.5) }
             clear()

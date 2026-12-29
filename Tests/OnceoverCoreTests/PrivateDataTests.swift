@@ -59,6 +59,39 @@ import Testing
         #expect(PrivateData.hide([short], in: "An and Anna") == "[NAME_1] and Anna")
     }
 
+    @Test func twoTextsNeverShareATag() {
+        let first = "Call Nguyễn Minh Anh", second = "Call Trần Thu Hà and Nguyễn Minh Anh"
+        let one = Set(PrivateData.find(in: first)), two = Set(PrivateData.find(in: second, known: one))
+        #expect(PrivateData.hide(two, in: second) == "Call [NAME_2] and [NAME_1]")
+        let all = one.union(two)
+        #expect(PrivateData.restore("[NAME_1]", from: all) == "Nguyễn Minh Anh")
+        #expect(PrivateData.restore("[NAME_2]", from: all) == "Trần Thu Hà")
+        #expect(PrivateData.find(in: first, after: [.name: 7]).map(\.tag) == ["[NAME_8]"])
+    }
+
+    @Test(arguments: ["Card 4111 1111 1111 1111 123 ok", "Card 4111 1111 1111 1111 12/28", "Card 4111-1111-1111-1111 123 12", "Ref 77 4111 1111 1111 1111", "Card 4111111111111111 123"])
+    func findsACardNextToOtherDigits(_ text: String) {
+        let card = PrivateData.find(in: text).first { $0.kind == .card }
+        #expect(card?.value.filter(\.isNumber).contains("4111111111111111") == true)
+    }
+
+    @Test func hidesBothWaysToStoreAnAccent() {
+        let name = "Nguyễn Minh Ánh", text = "\(name.precomposedStringWithCanonicalMapping) and \(name.decomposedStringWithCanonicalMapping)"
+        #expect(PrivateData.hide(Set(PrivateData.find(in: text)), in: text) == "[NAME_1] and [NAME_1]")
+    }
+
+    @Test(arguments: ["mail:an@example.com", "<b>0912345678</b>", "key=sk-proj-abc123DEF456ghi789;", "tel_0912345678", "(0912 345 678)", "xan@example.com,an@example.com", "Hỏi chị Hương_nhé"])
+    func hidesEverythingItFound(_ text: String) {
+        let hidden = PrivateData.hide(Set(PrivateData.find(in: text)), in: text)
+        #expect(PrivateData.find(in: hidden).isEmpty)
+        for item in PrivateData.find(in: text) { #expect(!hidden.contains(item.value)) }
+    }
+
+    @Test func aTagWithTwoValuesStays() {
+        let items: Set = [PrivateItem(kind: .name, value: "Linh", tag: "[NAME_1]"), PrivateItem(kind: .name, value: "Hoa", tag: "[NAME_1]")]
+        #expect(PrivateData.restore("Dear [NAME_1]", from: items) == "Dear [NAME_1]")
+    }
+
     @Test func neverReusesATagInTheText() {
         #expect(PrivateData.find(in: "[PHONE_1] or 0912345678").map(\.tag) == ["[PHONE_2]"])
     }
