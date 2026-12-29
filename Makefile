@@ -6,7 +6,7 @@ ifeq ($(shell xcode-select -p),/Library/Developer/CommandLineTools)
 TEST_FLAGS := -Xswiftc -F$(CLT)/Frameworks -Xlinker -F$(CLT)/Frameworks -Xlinker -rpath -Xlinker $(CLT)/Frameworks -Xlinker -rpath -Xlinker $(CLT)/usr/lib
 endif
 
-.PHONY: harper test app dmg preview site run clean
+.PHONY: harper test app dmg preview site deploy run clean
 
 harper:
 	scripts/build-harper.sh
@@ -28,9 +28,14 @@ site:
 	mkdir -p dist/site
 	cp site/* design/tokens.css design/mock/mark.js design/mock/engine.js dist/site/
 	cp -R design/logo design/wallpaper dist/site/
+	cp design/social/wide-1200x630.png dist/site/og.png
 	node scripts/sky.js > dist/site/sky.js
 	sed -i '' 's/VERSION/$(VERSION)/' dist/site/index.html
 	cp dist/Onceover-$(VERSION).dmg dist/site/Onceover.dmg   # from make dmg
+
+# Needs `npx wrangler login` once
+deploy: site
+	npx --yes wrangler deploy
 
 run: app
 	open dist/Onceover.app

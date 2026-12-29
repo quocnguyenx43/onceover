@@ -58,4 +58,4 @@ make preview  # every screen as a PNG file, in dist/preview
 | `harper` | The Rust library around Harper |
 | `docs/specs` | What the app must do, one file for each topic |
 | `design` | The design system, and a clickable mock |
-| `site` | The landing page. `make site` puts it in `dist/site` |
+| `site` | The landing page. `make site` puts it in `dist/site`, and `make deploy` puts it on [the web](https://onceover.quocnguyenx43.workers.dev) |
