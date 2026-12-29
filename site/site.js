@@ -28,7 +28,7 @@ const quiet = () => show('rest');
 const card = (title, note, buttons = '') => `<div class="txt"><b>${title}</b><small>${note}</small></div>${buttons && `<div class="row">${buttons}</div>`}`;
 const later = '<button type="button" data-a="later">Later</button>', go = t => `<button type="button" class="pri" data-a="go">${t}<kbd>tab</kbd></button>`;
 nin.onclick = e => { const b = e.target.closest('[data-a],a'); if (!b) return; if (b.tagName === 'A') return quiet(); (act[b.dataset.a] || quiet)(); };
-$('mark').onclick = () => notch.classList.contains('menu') ? quiet() : show('rest', { width: 280, menu: true, html: [['how', 'How it works'], [$('features') ? 'features' : 'top', 'Features'], ['download', 'Get Onceover']].map(([i, l]) => `<a href="#${i}">${l}</a>`).join('') });
+$('mark').onclick = () => notch.classList.contains('menu') ? quiet() : show('rest', { width: 280, menu: true, html: [['how', 'How it works'], ['features', 'Features'], ['download', 'Get Onceover']].map(([i, l]) => `<a href="#${i}">${l}</a>`).join('') });
 addEventListener('keydown', e => {
   // Tab takes the offer in the notch. Without an offer, or from another control, it is a normal Tab.
   if (e.key === 'Tab' && !e.shiftKey && act.go && nin.firstElementChild && [document.body, $('line'), $('mark')].includes(document.activeElement)) { e.preventDefault(); return act.go(); }
@@ -63,20 +63,21 @@ function draw() {
 async function look() {
   const mine = ++edit; marks = check(line.value); draw(); const m = marks.at(-1);
   if (!m) { if (line.value.trim()) show('right', { ear: 'No mistakes', close: 1800 }); return; }
-  await send(mir.querySelectorAll('u')[marks.length - 1]); if (mine !== edit || retype) return;
+  await send(mir.querySelectorAll('u')[marks.length - 1]); if (mine !== edit || retype) return; if (auto) solo = setTimeout(() => perform(m), 2600);
   // As in the app: Tab writes a typo for you, and starts the retype for grammar.
   const typo = m.type === 'typo'; show('found', { html: card(esc(m.fix), esc(m.why), later + go(typo ? 'Fix' : 'Retype')), on: { go: () => typo ? fix(m) : start(m) } });
 }
 function fix(m) { const v = line.value; line.value = v.slice(0, m.s) + m.fix + v.slice(m.e); marks = check(line.value); draw(); if (marks.length) look(); else show('right', { ear: 'Fixed', close: 1600 }); line.focus(); }
 function start(m) {
-  retype = { s: m.s, tail: line.value.length - m.e, old: m.bad, fix: m.fix, why: m.why }; line.focus(); line.setSelectionRange(m.s, m.e); draw(); step();
+  if (auto) taken();
+  retype = { s: m.s, tail: line.value.length - m.e, old: m.bad, fix: m.fix, why: m.why }; line.focus({ preventScroll: true }); line.setSelectionRange(m.s, m.e); draw(); step();
   $('herotip').textContent = `Type "${m.fix}" over the selected words. Esc brings the old words back.`;
 }
 function step() {
   const t = line.value.slice(retype.s, line.value.length - retype.tail), f = retype.fix, typed = t === retype.old && !retype.began ? '' : t; let n = 0; while (n < typed.length && typed[n] === f[n]) n++;
   const wrong = typed.length > n; notch.classList.contains('retype') || show('write', { html: '<div class="txt"><b></b><div class="track"><span></span></div><small></small></div><div class="row"><button type="button" data-a="undo">Undo</button></div>', on: { undo } }); notch.classList.add('retype');
   nin.querySelector('b').innerHTML = esc(f.slice(0, n)) + (wrong ? `<span class="no">${esc(typed.slice(n))}</span>` : '') + `<i>${esc(f.slice(typed.length))}</i>`; nin.querySelector('small').textContent = retype.why; fit(); nin.querySelector('.track span').style.setProperty('--p', n / f.length); glyph.set(wrong ? 'found' : 'write', n / f.length);
-  if (typed === f) { const done = f; retype = null; line.setSelectionRange(line.value.length, line.value.length); marks = check(line.value); draw(); show('right', { html: card(esc(done), 'Correct. You typed it yourself.'), width: 420, close: 2600 }); $('herotip').textContent = 'That is the whole idea. Now try your own sentence.'; }
+  if (typed === f) { const done = f; retype = null; if (!auto) line.setSelectionRange(line.value.length, line.value.length); marks = check(line.value); draw(); show('right', { html: card(esc(done), auto ? 'Correct, right the first time.' : 'Correct. You typed it yourself.'), width: 420, close: 2600 }); if (!auto) $('herotip').textContent = 'That is the whole idea. Now try your own sentence.'; }
 }
 function undo() { const v = line.value; line.value = v.slice(0, retype.s) + retype.old + v.slice(v.length - retype.tail); retype = null; marks = check(line.value); draw(); quiet(); }
 line.oninput = () => {
@@ -85,7 +86,23 @@ line.oninput = () => {
 };
 line.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); look(); } };
 line.onpaste = e => { if (retype) e.preventDefault(); };
-draw(); setTimeout(() => { if (!edit && scrollY < innerHeight / 2) look(); }, 1500);
+// Until a person takes over, the sentence fixes itself, letter by letter, and then the next one comes.
+const SHOW = ['I look forward to meet you.', 'She has went home early.', 'We want discuss the new plan.']; let auto = !still.matches, solo = 0, turn = 0;
+function taken() { if (!auto) return; auto = false; clearTimeout(solo); }
+const away = () => scrollY > innerHeight * .6 || document.hidden;
+function perform(m) {
+  if (!auto) return; if (away()) return solo = setTimeout(() => perform(m), 800);
+  retype = { s: m.s, tail: line.value.length - m.e, old: m.bad, fix: m.fix, why: m.why, began: true }; const v = line.value; let n = 0;
+  (function type() {
+    if (!auto || !retype) return; line.value = v.slice(0, m.s) + m.fix.slice(0, n) + v.slice(m.e); draw(); step();
+    if (retype && n++ < m.fix.length) solo = setTimeout(type, n === 1 ? 500 : 60 + Math.random() * 70);
+    else solo = setTimeout(() => { if (!auto) return; turn = (turn + 1) % SHOW.length; line.value = SHOW[turn]; marks = []; draw(); solo = setTimeout(look, 900); }, 3000);
+  })();
+}
+for (const [el, on] of [[line, 'focus'], [line, 'input'], [notch, 'pointerdown'], [document, 'keydown']]) el.addEventListener(on, e => {
+  if (!auto || e.key === 'Escape') return; const half = retype && on !== 'keydown'; taken(); if (retype && (half || e.key === 'Tab')) { undo(); if (on !== 'keydown') return look(); e.preventDefault(); e.stopPropagation(); start(marks.at(-1)); }
+}, true);
+draw(); setTimeout(() => { if (!edit && scrollY < innerHeight / 2) look(); }, 1200);
 
 // ---------- the line: a wave, once around, a tick ----------
 const big = new Mark($('big'), 'wave', { width: 6 }), heads = [...document.querySelectorAll('.steps h2')]; let play = 0;
@@ -121,45 +138,24 @@ const FEATURES = [
   ['Private', 'The checks run on your Mac. No account, no analytics, no network connection. Turn off any app, or pause it all.', [
     ['rest', '', rows('Apps', [app('Mail', 1), app('Notes', 1), app('Terminal', 0)]), 1900], ['off', 'Paused', rows('Apps', [app('Mail', 1), app('Notes', 1), app('Terminal', 0)]), 1700]]],
 ];
-// The page has two layouts. In b.html the first screen plays the features, and the notch of the page answers.
-if (document.body.classList.contains('all')) {
-  const names = ['Try it', ...FEATURES.map(f => f[0])], play = $('play'); let now = 0, at = 0, tick = 0, chosen = false, inView = true, last = '';
-  $('chips').innerHTML = names.map((n, i) => `<button type="button" aria-pressed="${!i}">${n}</button>`).join('');
-  const next = () => { if (++at >= FEATURES[now - 1][2].length) { at = 0; if (!chosen) return pick(now % FEATURES.length + 1); } frame(); };
-  function frame() {
-    clearTimeout(tick); const [f, n, body, ms] = FEATURES[now - 1][2][at], key = Array.isArray(n) ? now + n[1] : '';
-    if (key && key === last && nin.querySelector('b')) { nin.querySelector('b').innerHTML = n[0]; nin.querySelector('.track span')?.style.setProperty('--p', n[3] || 0); glyph.set(f, n[3]); if (!n[2]) nin.querySelector('.row')?.remove(); if (n[3] && !nin.querySelector('.track')) last = ''; }
-    if (key && key !== last) show(f, { html: card(n[0] + (n[3] ? `<span class="track" style="display:block"><span style="--p:${n[3]}"></span></span>` : ''), n[1], n[2] && `<button type="button" class="pri" data-a="go">${n[2].replace('<small>tab</small>', '<kbd>tab</kbd>')}</button>`), on: { go: next } });
-    if (!key) show(f, { ear: n }); if (n[3]) glyph.set(f, n[3]); last = key; play.innerHTML = body;
-    if (inView && !still.matches) tick = setTimeout(next, ms);
-  }
-  function pick(i) {
-    if (retype) undo(); clearTimeout(tick); clearTimeout(timer); edit++; now = i; at = 0; last = '';
-    [...$('chips').children].forEach((b, k) => { b.ariaPressed = k === i; if (k === i) $('chips').scrollTo({ left: b.offsetLeft - $('chips').clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' }); });
-    $('hero').hidden = $('herotip').hidden = !!i; play.hidden = !i; $('about').textContent = i ? FEATURES[i - 1][1] : 'Onceover underlines your English mistakes in any Mac app. You type the correct words, and they stick.';
-    if (i) frame(); else { quiet(); line.value = 'I look forward to meet you.'; marks = []; draw(); timer = setTimeout(look, 500); }
-  }
-  $('chips').onclick = e => { const b = e.target.closest('button'); if (b) { chosen = true; pick([...$('chips').children].indexOf(b)); } };
-  // If nobody touches the sentence, the features play by themselves.
-  $('about').textContent = 'Onceover underlines your English mistakes in any Mac app. You type the correct words, and they stick.';
-  const touched = () => { chosen = true; }; line.addEventListener('focus', touched); line.addEventListener('input', touched);
-  if (!still.matches) setTimeout(() => { if (!chosen && !retype && scrollY < innerHeight / 3) pick(1); }, 9000);
-  new IntersectionObserver(e => { const was = inView; inView = e[0].isIntersecting; clearTimeout(tick); if (now && inView && !was) { last = ''; frame(); } else if (!inView) quiet(); }, { threshold: .3 }).observe($('demo'));
-} else {
+const APPS = ['Mail', 'Notes', 'Team chat', 'Notes', 'Mail', 'AI chat', 'Onceover', 'Notes', 'Onceover'];
 const box = $('stage'), cut = box.querySelector('.cut'), win = box.querySelector('.win'), face = new Mark(box.querySelector('.m'), 'rest', { width: 8 }); let now = 0, step2 = 0, tick = 0, chosen = false, inView = false, last = '';
-$('list').innerHTML = FEATURES.map(([name, text]) => `<li><button type="button" aria-expanded="false"><b>${name}</b><span><span>${text}</span></span></button></li>`).join('');
+$('list').innerHTML = FEATURES.map(([name, text]) => `<li><button type="button" aria-expanded="false"><b>${name}</b><span><span>${text}<i class="time"></i></span></span></button></li>`).join('');
 function frame() {
   clearTimeout(tick); const [f, n, body, ms] = FEATURES[now][2][step2], isCard = Array.isArray(n);
   cut.className = 'cut' + (isCard ? ' open' : n ? ' word' : ''); cut.querySelector('.ear').textContent = isCard ? '' : n;
   if (isCard) { const key = now + n[1]; cut.querySelector('.card').innerHTML = `<div class="${key === last ? '' : 'new'}"><b>${n[0]}</b>${n[3] ? `<div class="track"><span style="--p:${n[3]}"></span></div>` : ''}<small>${n[1]}</small></div>${n[2] ? btn(n[2]) : ''}`; last = key; } else last = '';
-  face.set(f, n[3]); win.innerHTML = body;
+  face.set(f, n[3]); win.innerHTML = `<em>${APPS[now]}</em><div class="${step2 ? '' : 'fresh'}">${body}</div>`;
   if (inView && !still.matches) tick = setTimeout(() => { if (++step2 >= FEATURES[now][2].length) { step2 = 0; if (!chosen) return pick((now + 1) % FEATURES.length); } frame(); }, ms);
 }
-function pick(i) { now = i; step2 = 0; $('list').querySelectorAll('button').forEach((b, k) => b.ariaExpanded = k === i); frame(); }
+function pick(i) {
+  now = i; step2 = 0; $('appname').textContent = APPS[i];
+  $('list').querySelectorAll('button').forEach((b, k) => { b.ariaExpanded = k === i; const t = b.querySelector('.time'); t.style.animation = 'none'; if (k === i && !still.matches) { void t.offsetWidth; t.style.animation = `time ${FEATURES[i][2].reduce((a, x) => a + x[3], 0)}ms linear ${chosen ? 'infinite' : ''}`; } });
+  frame();
+}
 // It goes through the list by itself. When you choose one, it stays there.
 $('list').onclick = e => { const b = e.target.closest('button'); if (b) { chosen = true; pick([...$('list').querySelectorAll('button')].indexOf(b)); } };
-pick(0); new IntersectionObserver(e => { inView = e[0].isIntersecting; clearTimeout(tick); if (inView) frame(); }, { threshold: .4 }).observe(box);
-}
+pick(0); new IntersectionObserver(e => { inView = e[0].isIntersecting; clearTimeout(tick); if (inView) pick(now); }, { threshold: .4 }).observe(box);
 
 // ---------- download ----------
 new IntersectionObserver(e => $('download').classList.toggle('seen', e[0].isIntersecting), { threshold: .45 }).observe($('download'));
