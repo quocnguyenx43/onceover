@@ -1,6 +1,6 @@
 cask "onceover" do
-  version "0.1.0"
-  sha256 "4117c37487f04c78417a8d7a7fd6295a907ecee88d4d2d347578386a1dbb58fd"
+  version "0.1.1"
+  sha256 "47a9f9b96e0ddde2ea0cebc43d60329599d1d0db3108f3753e98fd96bcca1a72"
 
   url "https://github.com/quocnguyenx43/onceover/releases/download/v#{version}/Onceover-#{version}.dmg"
   name "Onceover"
