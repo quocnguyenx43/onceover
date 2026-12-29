@@ -74,7 +74,7 @@ public enum PrivateData {
         (.key, NSRegularExpression(
             #"(?<![\w-])(?:sk-[\w-]{8,}|[spr]k_(?:live|test)_\w{10,}|gh[opusr]_\w{16,}|github_pat_\w{20,}|glpat-[\w-]{16,}|(?:AKIA|ASIA)[0-9A-Z]{16}|AIza[\w-]{30,}|xox[a-z]-[\w-]{10,}|hf_\w{20,}|npm_\w{20,}|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]+)"#)),
         (.email, NSRegularExpression(#"[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+"#)),
-        (.card, NSRegularExpression(#"(?<![\w+.-])\d(?:[ -]?\d){12,18}(?![\w]|[.-]\d)"#)),
+        (.card, NSRegularExpression(#"(?<![\w+.-])\d(?:[ -]?\d){12,}(?![\w]|[.-]\d)"#)),
         (.citizenID, NSRegularExpression(#"(?<![\w+.-])(?:\d{12}|0\d{2} \d{3} \d{3} \d{3})(?![\w]|[.-]\d)"#)),
         (.phone, NSRegularExpression(#"(?<![\w+.-])(?:(?:\+?84[ .-]?(?:\(0\))?|0)(?:[35789]\d|2\d{1,2})(?:[ .-]?\d){7,8}|\(0\d{2,3}\)(?:[ .-]?\d){7,8}|\+\d{1,3}(?:[ .-]?\(?\d{1,4}\)?){2,5})(?!\w|[.-]\d)"#)),
     ]
@@ -82,19 +82,26 @@ public enum PrivateData {
     private static func isValid(_ value: String, _ kind: PrivateKind) -> Bool {
         let digits = value.compactMap(\.wholeNumberValue)
         switch kind {
-        case .card: return passesLuhn(digits)
         case .phone: return value.hasPrefix("+") ? (8...15).contains(digits.count) : (10...12).contains(digits.count)
         default: return true
         }
     }
 
-    /// A security code or a date after a card number looks like more digits of the card. So look at each run of digit groups.
+    /// A security code or a date beside a card number looks like more digits of the card, so look at each run of digit groups.
+    /// Two runs can pass the check by chance. Then hide both: too much is safer than too little.
     private static func cards(in text: NSString, _ range: NSRange) -> [NSRange] {
         let groups = digitGroups.ranges(in: text.substring(with: range)).map { NSRange(location: $0.location + range.location, length: $0.length) }
-        let runs = groups.indices.flatMap { first in groups.indices[first...].map { groups[first].union(groups[$0]) } }
-        return runs.sorted { $0.length > $1.length }.filter { run in
-            let digits = text.substring(with: run).compactMap(\.wholeNumberValue)
-            return (13...19).contains(digits.count) && passesLuhn(digits)
+        var runs: [NSRange] = []
+        for first in groups.indices {
+            var count = 0
+            for last in groups.indices[first...] {
+                count += groups[last].length
+                if count > 19 { break }
+                if count >= 13 { runs.append(groups[first].union(groups[last])) }
+            }
+        }
+        return runs.filter { passesLuhn(text.substring(with: $0).compactMap(\.wholeNumberValue)) }.reduce(into: []) { merged, run in
+            if let last = merged.last, last.overlaps(run) { merged[merged.count - 1] = last.union(run) } else { merged.append(run) }
         }
     }
     private static let digitGroups = NSRegularExpression(#"\d+"#)

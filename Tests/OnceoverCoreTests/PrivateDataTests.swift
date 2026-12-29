@@ -69,10 +69,11 @@ import Testing
         #expect(PrivateData.find(in: first, after: [.name: 7]).map(\.tag) == ["[NAME_8]"])
     }
 
-    @Test(arguments: ["Card 4111 1111 1111 1111 123 ok", "Card 4111 1111 1111 1111 12/28", "Card 4111-1111-1111-1111 123 12", "Ref 77 4111 1111 1111 1111", "Card 4111111111111111 123"])
+    @Test(arguments: ["Card 4111 1111 1111 1111 123 ok", "Card 4111 1111 1111 1111 12/28", "Card 4111-1111-1111-1111 123 12", "Ref 77 4111 1111 1111 1111", "Card 4111111111111111 123", "Ref 1234 4111 1111 1111 1111", "12 2028 4111 1111 1111 1111 123", "1 2 3 4 5 6 7 8 9 4111-1111-1111-1111 12 28 999"])
     func findsACardNextToOtherDigits(_ text: String) {
-        let card = PrivateData.find(in: text).first { $0.kind == .card }
-        #expect(card?.value.filter(\.isNumber).contains("4111111111111111") == true)
+        let hidden = PrivateData.hide(Set(PrivateData.find(in: text)), in: text)
+        #expect(hidden.contains("[CARD_1]"))
+        #expect(!hidden.contains("1111"))
     }
 
     @Test func hidesBothWaysToStoreAnAccent() {
