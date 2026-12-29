@@ -1,5 +1,5 @@
 {
-const $ = id => document.getElementById(id), { check, draft, findPrivate } = Engine;
+const $ = id => document.getElementById(id), { check } = Engine;
 const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), still = matchMedia('(prefers-reduced-motion: reduce)');
 
 // ---------- notch ----------
@@ -28,7 +28,7 @@ const quiet = () => show('rest');
 const card = (title, note, buttons = '') => `<div class="txt"><b>${title}</b><small>${note}</small></div>${buttons && `<div class="row">${buttons}</div>`}`;
 const later = '<button type="button" data-a="later">Later</button>', go = t => `<button type="button" class="pri" data-a="go">${t}</button>`;
 nin.onclick = e => { const b = e.target.closest('[data-a],a'); if (!b) return; if (b.tagName === 'A') return quiet(); (act[b.dataset.a] || quiet)(); };
-$('mark').onclick = () => notch.classList.contains('menu') ? quiet() : show('rest', { width: 280, menu: true, html: [['how', 'How it works'], ['chat', 'In a chat'], ['write', 'Describe and write'], ['band', 'Your level'], ['hide', 'Hide personal data'], ['private', 'Privacy'], ['download', 'Get Onceover']].map(([i, l]) => `<a href="#${i}">${l}</a>`).join('') });
+$('mark').onclick = () => notch.classList.contains('menu') ? quiet() : show('rest', { width: 280, menu: true, html: [['how', 'How it works'], ['features', 'Features'], ['download', 'Get Onceover']].map(([i, l]) => `<a href="#${i}">${l}</a>`).join('') });
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (retype) undo(); else quiet(); } });
 addEventListener('pointerdown', e => { if (notch.classList.contains('menu') && !notch.contains(e.target)) quiet(); });
 
@@ -82,50 +82,53 @@ line.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); look(); } }
 line.onpaste = e => { if (retype) e.preventDefault(); };
 draw(); setTimeout(() => { if (!edit && scrollY < innerHeight / 2) look(); }, 1500);
 
-// ---------- the line, while you scroll ----------
-const big = new Mark($('big'), 'wave', { width: 6 }), heads = [...document.querySelectorAll('.steps h2')]; let stage = -1;
-function scrolled() {
-  // An offer that you scroll past goes away, so that it does not cover the page.
-  if (nin.firstElementChild && !retype && !nin.contains(document.activeElement) && Math.abs(scrollY - N.from) > 260) quiet();
-  const r = $('how').getBoundingClientRect(), p = -r.top / (r.height - innerHeight), s = p < .3 ? 0 : p < .68 ? 1 : 2;
-  if (s !== stage) { stage = s; big.set(['wave', 'rest', 'right'][s]); $('big').dataset.mark = ['found', 'rest', 'right'][s]; heads.forEach((h, i) => { h.classList.toggle('on', i === s); h.ariaHidden = i !== s; }); }
+// ---------- the line: a wave, once around, a tick ----------
+const big = new Mark($('big'), 'wave', { width: 6 }), heads = [...document.querySelectorAll('.steps h2')]; let play = 0;
+function stage(s) { big.set(['wave', 'rest', 'right'][s]); $('big').dataset.mark = ['found', 'rest', 'right'][s]; heads.forEach((h, i) => { h.classList.toggle('on', i === s); h.ariaHidden = i !== s; }); }
+stage(0);
+// It plays once each time the section comes into view, and rests on the tick.
+new IntersectionObserver(e => { clearTimeout(play); if (!e[0].isIntersecting) return; if (still.matches) return stage(2); stage(0); play = setTimeout(() => { stage(1); play = setTimeout(() => stage(2), 2600); }, 2000); }, { threshold: .5 }).observe($('how'));
+// An offer that you scroll past goes away, so that it does not cover the page.
+addEventListener('scroll', () => { if (nin.firstElementChild && !retype && !nin.contains(document.activeElement) && Math.abs(scrollY - N.from) > 260) quiet(); }, { passive: true });
+
+// ---------- features: a small Mac plays each one ----------
+const btn = t => `<em>${t}</em>`, doc = t => `<div class="doc">${t}</div>`, talk = (...m) => `<div class="talk">${m.join('')}</div>`, caret = '<s></s>';
+const rows = (head, items) => `<div class="rows"><strong>${head}</strong>${items.join('')}</div>`, bar = (n, w) => `<div>${n}<q style="--w:${w}%"></q></div>`, app = (n, on) => `<div>${n}<tt class="${on ? 'on' : ''}"></tt></div>`;
+const levels = b => { const w = (t, x) => `<u class="${x <= b ? '' : 'later'}">${t}</u>`; return doc(`She ${w('has went', 5.5)} to get ${w('a update', 6.5)}. We will ${w('discuss about', 7.5)} it.`); };
+// Each frame: the face of the mark, the notch (a short word, or title, note and button), the window, milliseconds.
+const FEATURES = [
+  ['Fix with Tab', 'A typo gets a red wave. Press Tab, and it is correct.', [
+    ['found', '1 to fix', doc(`I sent <u>teh</u> report.<kbd>the<small>tab</small></kbd>`), 2000], ['right', 'Fixed', doc(`I sent the report.${caret}`), 1500]]],
+  ['Type it again', 'Grammar stops you. The cursor selects the wrong words, and you type over them.', [
+    ['found', ['went', 'Use "went" alone for the past', 'Retype'], doc('She <u>has went</u> home.'), 2100], ['write', ['w<i>ent</i>', 'Use "went" alone for the past', '', .25], doc(`She <mark>w${caret}</mark> home.`), 450], ['write', ['we<i>nt</i>', 'Use "went" alone for the past', '', .5], doc(`She <mark>we${caret}</mark> home.`), 350], ['write', ['wen<i>t</i>', 'Use "went" alone for the past', '', .75], doc(`She <mark>wen${caret}</mark> home.`), 350], ['right', ['went', 'Right the first time', ''], doc(`She went home.${caret}`), 1700]]],
+  ['After you send', 'Return is never blocked. The notch offers the sentence once the message is gone.', [
+    ['rest', '', talk('<p>Is the report ready?</p>', `<footer>Yes, he need one more day${caret}</footer>`), 1500], ['found', ['<i>Yes, </i>he needs<i> one more day</i>', 'Sent. Type it right once?', 'Retype'], talk('<p>Is the report ready?</p>', '<p class="me">Yes, he need one more day</p>', '<footer></footer>'), 2700]]],
+  ['Your level', 'An IELTS target decides which mistakes stop you. It is a difficulty level, not a score.', [
+    ['rest', ['IELTS 5.5', 'Tense, agreement and missing "to"', ''], levels(5.5), 1700], ['rest', ['IELTS 6.5', 'Articles, prepositions and plurals too', ''], levels(6.5), 1700], ['rest', ['IELTS 7.5', 'Phrasal verbs and word choice too', ''], levels(7.5), 1700]]],
+  ['Describe and write', 'Say what you need in a few words. Read the message, then press Tab to insert it.', [
+    ['rest', [`Friday off, polite, short${caret}`, 'Describe what to write', ''], doc('Hi Anna,'), 1700], ['think', 'Writing', doc('Hi Anna,'), 1100], ['rest', ['Could I take this Friday off?', 'I will finish the report before then.', 'Insert'], doc('Hi Anna,'), 1900], ['right', 'Inserted', doc(`Hi Anna,<br>Could I take this Friday off? I will finish the report before then.${caret}`), 1900]]],
+  ['Hide personal data', 'Names, phones, emails and keys become tags before you ask an AI. Check the list: some can be missed.', [
+    ['rest', ['Hide 3 details?', 'Check it. Some data can be missed.', 'Hide'], doc('Reply to Linh Tran, 0900 000 000, linh@example.com.'), 2200], ['right', '3 hidden', doc('Reply to <b>[NAME_1]</b>, <b>[PHONE_1]</b>, <b>[EMAIL_1]</b>.'), 2200]]],
+  ['Your common mistakes', 'See what you get wrong most, and practice exactly that.', [
+    ['rest', '', rows('Top grammar, an example', [bar('Missing "to"', 92), bar('Verb tense', 66), bar('Articles', 40)]), 3000]]],
+  ['Words to use more', 'Save a word. When you write something close, Onceover offers it.', [
+    ['rest', ['a considerable amount of', 'Try your word', ''], doc(`It takes a lot of time.${caret}`), 2100], ['right', 'Used 1 of 3', doc(`It takes a considerable amount of time.${caret}`), 1900]]],
+  ['Private', 'The checks run on your Mac. No account, no analytics, no network connection. Turn off any app, or pause it all.', [
+    ['rest', '', rows('Apps', [app('Mail', 1), app('Notes', 1), app('Terminal', 0)]), 1900], ['off', 'Paused', rows('Apps', [app('Mail', 1), app('Notes', 1), app('Terminal', 0)]), 1700]]],
+];
+const box = $('stage'), cut = box.querySelector('.cut'), win = box.querySelector('.win'), face = new Mark(box.querySelector('.m'), 'rest', { width: 8 }); let now = 0, step2 = 0, tick = 0, chosen = false, inView = false, last = '';
+$('list').innerHTML = FEATURES.map(([name, text]) => `<li><button type="button" aria-expanded="false"><b>${name}</b><span><span>${text}</span></span></button></li>`).join('');
+function frame() {
+  clearTimeout(tick); const [f, n, body, ms] = FEATURES[now][2][step2], isCard = Array.isArray(n);
+  cut.className = 'cut' + (isCard ? ' open' : n ? ' word' : ''); cut.querySelector('.ear').textContent = isCard ? '' : n;
+  if (isCard) { const key = now + n[1]; cut.querySelector('.card').innerHTML = `<div class="${key === last ? '' : 'new'}"><b>${n[0]}</b>${n[3] ? `<div class="track"><span style="--p:${n[3]}"></span></div>` : ''}<small>${n[1]}</small></div>${n[2] ? btn(n[2]) : ''}`; last = key; } else last = '';
+  face.set(f, n[3]); win.innerHTML = body;
+  if (inView && !still.matches) tick = setTimeout(() => { if (++step2 >= FEATURES[now][2].length) { step2 = 0; if (!chosen) return pick((now + 1) % FEATURES.length); } frame(); }, ms);
 }
-addEventListener('scroll', scrolled, { passive: true }); scrolled();
-
-// ---------- chat ----------
-$('say').onsubmit = e => {
-  e.preventDefault(); const t = $('msg').value.trim(); if (!t) return; const p = document.createElement('p'); p.className = 'me'; p.textContent = t; $('log').append(p); while ($('log').children.length > 5) $('log').firstChild.remove(); $('msg').value = '';
-  const m = check(t).filter(x => x.type === 'grammar').pop(); if (!m) return show('right', { ear: 'Sent', close: 1500 });
-  setTimeout(async () => { await send(p); show('found', { html: card(`<i>${esc(t.slice(0, m.s))}</i>${esc(m.fix)}<i>${esc(t.slice(m.e))}</i>`, 'Sent. Type it right once?', later + go('Retype')), on: { go: () => again(m) } }); }, 500);
-};
-function again(m) {
-  show('write', { html: `<div class="txt"><b>${esc(m.fix)}</b><input id="rt" aria-label="Type the correct words" placeholder="Type the correct words" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="track"><span></span></div><small>${esc(m.why)}</small></div><div class="row"><button type="button" data-a="later">Skip</button></div>` });
-  const i = $('rt'); i.focus({ preventScroll: true }); i.onpaste = e => e.preventDefault();
-  i.oninput = () => { let n = 0; while (n < i.value.length && i.value[n] === m.fix[n]) n++; nin.querySelector('.track span').style.setProperty('--p', n / m.fix.length); glyph.set(i.value.length > n ? 'found' : 'write', n / m.fix.length); if (i.value === m.fix) show('right', { html: card(esc(m.fix), 'Correct. The sent message did not change.'), width: 440, close: 2600 }); };
-}
-
-// ---------- describe and write ----------
-const IDEAS = ['xin nghỉ thứ 6, lịch sự, ngắn', 'báo đến trễ 15 phút', 'cảm ơn Anna đã giúp'];
-$('ideas').innerHTML = IDEAS.map((t, i) => `<button type="button" aria-expanded="${!i}">${t}${i ? '' : `<b>${esc(draft(t, 0))}</b>`}</button>`).join('');
-$('ideas').onclick = e => {
-  const b = e.target.closest('button'); if (!b) return; const t = IDEAS[[...$('ideas').children].indexOf(b)]; show('think', { ear: 'Writing' });
-  setTimeout(() => { for (const x of $('ideas').children) { x.querySelector('b')?.remove(); x.ariaExpanded = x === b; } const o = document.createElement('b'); o.textContent = draft(t, 0); o.style.animation = 'in .6s var(--e)'; b.append(o); show('right', { ear: 'Written', close: 1400 }); }, still.matches ? 0 : 800);
-};
-
-// ---------- level ----------
-const TEXT = 'She has went to the client, and he need a update. We can discuss about the plan, but it depends of the budget.', NAMES = { 5.5: 'tense, agreement and missing "to"', 6.5: 'articles, prepositions and plurals too', 7.5: 'phrasal verbs and word choice too' };
-function band(b) {
-  $('bands').innerHTML = ['5.5', '6.5', '7.5'].map(x => `<button type="button" aria-pressed="${x === b}">${x}</button>`).join('');
-  let h = '', at = 0, n = 0; const all = check(TEXT); for (const m of all) { const stop = m.band <= +b; n += stop; h += esc(TEXT.slice(at, m.s)) + `<u class="${stop ? '' : 'later'}" title="${esc(m.why)}">${esc(m.bad)}</u>`; at = m.e; } $('para').innerHTML = h + esc(TEXT.slice(at));
-  $('bandnote').textContent = `At ${b}, ${n} of these ${all.length} mistakes stop you: ${NAMES[b]}.`;
-}
-$('bands').onclick = e => { const b = e.target.closest('button'); if (b) { band(b.textContent); [...$('bands').children].find(x => x.textContent === b.textContent).focus(); } };
-band('5.5');
-
-// ---------- masking ----------
-const RAW = 'Write a short reply to Nguyễn Văn Mẫu. Call 0900 000 000 or write to mau@example.com.'; let hidden = false;
-function secret() { let h = '', at = 0; if (hidden) { for (const p of findPrivate(RAW)) { h += esc(RAW.slice(at, p.s)) + `<mark>${p.tag}</mark>`; at = p.e; } } $('secret').innerHTML = h + esc(RAW.slice(at)); $('mask').textContent = hidden ? 'Put them back' : 'Hide details'; }
-$('mask').onclick = () => { hidden = !hidden; secret(); show('right', { ear: hidden ? findPrivate(RAW).length + ' hidden' : 'Values back', close: 1600 }); }; secret();
+function pick(i) { now = i; step2 = 0; $('list').querySelectorAll('button').forEach((b, k) => b.ariaExpanded = k === i); frame(); }
+// It goes through the list by itself. When you choose one, it stays there.
+$('list').onclick = e => { const b = e.target.closest('button'); if (b) { chosen = true; pick([...$('list').querySelectorAll('button')].indexOf(b)); } };
+pick(0); new IntersectionObserver(e => { inView = e[0].isIntersecting; clearTimeout(tick); if (inView) frame(); }, { threshold: .4 }).observe(box);
 
 // ---------- sky ----------
 const sky = $('sky'), gl = sky.getContext('webgl', { alpha: false, antialias: false });

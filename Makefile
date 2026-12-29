@@ -29,6 +29,8 @@ site:
 	cp site/* design/tokens.css design/mock/mark.js design/mock/engine.js dist/site/
 	cp -R design/logo design/wallpaper dist/site/
 	node scripts/sky.js > dist/site/sky.js
+	sed -i '' 's/VERSION/$(VERSION)/' dist/site/index.html
+	cp dist/Onceover-$(VERSION).dmg dist/site/Onceover.dmg   # from make dmg
 
 run: app
 	open dist/Onceover.app
