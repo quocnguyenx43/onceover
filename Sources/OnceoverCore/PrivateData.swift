@@ -29,7 +29,7 @@ public enum PrivateData {
         var found: [(kind: PrivateKind, range: NSRange)] = []
         // The order matters: a card number must not become a phone number.
         for (kind, pattern) in patterns {
-            for range in pattern.ranges(in: text).flatMap({ kind == .card ? cards(in: string, $0) : [$0] }) where isValid(string.substring(with: range), kind) && !found.contains(where: { $0.range.overlaps(range) }) {
+            for range in pattern.ranges(in: text).flatMap({ kind == .card ? cards(in: string, $0, besides: found.map(\.range)) : [$0] }) where isValid(string.substring(with: range), kind) && !found.contains(where: { $0.range.overlaps(range) }) {
                 found.append((kind, range))
             }
         }
@@ -89,7 +89,7 @@ public enum PrivateData {
 
     /// A security code or a date beside a card number looks like more digits of the card, so look at each run of digit groups.
     /// Two runs can pass the check by chance. Then hide both: too much is safer than too little.
-    private static func cards(in text: NSString, _ range: NSRange) -> [NSRange] {
+    private static func cards(in text: NSString, _ range: NSRange, besides taken: [NSRange]) -> [NSRange] {
         let groups = digitGroups.ranges(in: text.substring(with: range)).map { NSRange(location: $0.location + range.location, length: $0.length) }
         var runs: [NSRange] = []
         for first in groups.indices {
@@ -100,7 +100,7 @@ public enum PrivateData {
                 if count >= 13 { runs.append(groups[first].union(groups[last])) }
             }
         }
-        return runs.filter { passesLuhn(text.substring(with: $0).compactMap(\.wholeNumberValue)) }.reduce(into: []) { merged, run in
+        return runs.filter { run in !taken.contains { $0.overlaps(run) } && passesLuhn(text.substring(with: run).compactMap(\.wholeNumberValue)) }.reduce(into: []) { merged, run in
             if let last = merged.last, last.overlaps(run) { merged[merged.count - 1] = last.union(run) } else { merged.append(run) }
         }
     }
