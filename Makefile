@@ -6,7 +6,7 @@ ifeq ($(shell xcode-select -p),/Library/Developer/CommandLineTools)
 TEST_FLAGS := -Xswiftc -F$(CLT)/Frameworks -Xlinker -F$(CLT)/Frameworks -Xlinker -rpath -Xlinker $(CLT)/Frameworks -Xlinker -rpath -Xlinker $(CLT)/usr/lib
 endif
 
-.PHONY: harper test app dmg preview site deploy run clean
+.PHONY: harper test app dmg preview site deploy downloads run clean
 
 harper:
 	scripts/build-harper.sh
@@ -32,11 +32,16 @@ site:
 	node scripts/sky.js > dist/site/sky.js
 	sed -i '' 's/VERSION/$(VERSION)/' dist/site/index.html
 	cp dist/Onceover-$(VERSION).dmg dist/site/Onceover.dmg   # from make dmg
+	echo $(VERSION) > dist/site/version.txt
 
 # https://getonceover.pages.dev. Needs `npx wrangler@$(WRANGLER) login` once.
 WRANGLER := 4.177.0
 deploy: site
-	npx --yes wrangler@$(WRANGLER) pages deploy dist/site --project-name getonceover --branch main --commit-dirty=true
+	npx --yes wrangler@$(WRANGLER) pages deploy --branch main --commit-dirty=true
+
+# Days are in Vietnam time
+downloads:
+	@npx --yes wrangler@$(WRANGLER) d1 execute onceover-downloads --remote --command "SELECT day, version, count FROM downloads UNION ALL SELECT 'total', '', coalesce(sum(count), 0) FROM downloads ORDER BY day" --json | python3 -c "import json, sys; [print(f\"{r['day']:12}{r['version']:8}{r['count']:>6}\") for r in json.load(sys.stdin)[0]['results']]"
 
 run: app
 	open dist/Onceover.app

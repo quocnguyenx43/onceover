@@ -1,0 +1,7 @@
+{
+  // The landing page on Cloudflare Pages. `functions/` counts the downloads.
+  "name": "getonceover",
+  "pages_build_output_dir": "dist/site",
+  "compatibility_date": "2026-12-17",
+  "d1_databases": [{ "binding": "DB", "database_name": "onceover-downloads", "database_id": "8a0c4504-26ab-474f-bf0e-b974c2424b13" }]
+}
