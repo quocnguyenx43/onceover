@@ -59,3 +59,20 @@ public struct Preferences: Codable, Equatable, Sendable {
         return target.map { band <= $0 } ?? true
     }
 }
+
+extension Preferences {
+    /// A file from an older version has no value for a new setting. It then gets the default, and the rest is kept.
+    public init(from decoder: Decoder) throws {
+        let box = try decoder.container(keyedBy: CodingKeys.self)
+        func read<T: Decodable>(_ key: CodingKeys, _ value: inout T) { if let saved = try? box.decode(T.self, forKey: key) { value = saved } }
+        self.init()
+        read(.checking, &checking); read(.typos, &typos); read(.grammar, &grammar)
+        read(.practice, &practice); read(.stopMoment, &stopMoment); read(.help, &help)
+        // No target is saved as a missing value.
+        target = try? box.decodeIfPresent(Band.self, forKey: .target)
+        read(.apps, &apps); read(.motion, &motion); read(.keepHistory, &keepHistory); read(.saveSentences, &saveSentences)
+        read(.openAtLogin, &openAtLogin); read(.didOnboard, &didOnboard)
+        read(.shortcuts, &shortcuts)
+        shortcuts.merge(Self.defaultShortcuts) { saved, _ in saved }
+    }
+}
