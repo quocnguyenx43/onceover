@@ -1,4 +1,4 @@
-The first release of Onceover.
+The first release of Onceover. Version 0.1.1 fixes masking in 0.1.0: two texts could share a tag, so a wrong name could come back. Do not use 0.1.0.
 
 - Underlines typos and grammar mistakes in any app. Tab accepts a fix.
 - Practice mode: jump to the mistake and type it again, with three help levels and an IELTS target.
