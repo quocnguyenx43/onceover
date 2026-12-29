@@ -130,6 +130,11 @@ function pick(i) { now = i; step2 = 0; $('list').querySelectorAll('button').forE
 $('list').onclick = e => { const b = e.target.closest('button'); if (b) { chosen = true; pick([...$('list').querySelectorAll('button')].indexOf(b)); } };
 pick(0); new IntersectionObserver(e => { inView = e[0].isIntersecting; clearTimeout(tick); if (inView) frame(); }, { threshold: .4 }).observe(box);
 
+// ---------- download ----------
+new IntersectionObserver(e => $('download').classList.toggle('seen', e[0].isIntersecting), { threshold: .45 }).observe($('download'));
+// The help that people need only after the click.
+$('dmg').onclick = () => show('right', { html: card('Drag it to Applications', 'If macOS blocks it: System Settings, Privacy & Security, Open Anyway.', '<button type="button" data-a="later">Close</button>') });
+
 // ---------- sky ----------
 const sky = $('sky'), gl = sky.getContext('webgl', { alpha: false, antialias: false });
 if (gl) {
