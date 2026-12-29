@@ -1,4 +1,4 @@
-The first release of Onceover. Use 0.1.2: masking in 0.1.0 could bring back a wrong name, and 0.1.1 could miss a bank card after other digits.
+New in 0.1.3: Tab starts the retype while the notch shows a mistake, and masking finds a bank card that stands right before an email.
 
 - Underlines typos and grammar mistakes in any app. Tab accepts a fix.
 - Practice mode: jump to the mistake and type it again, with three help levels and an IELTS target.

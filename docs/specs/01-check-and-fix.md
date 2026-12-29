@@ -53,7 +53,7 @@ Tab already moves between fields and indents text, so the app takes it only when
 | Situation | Tab does |
 | --- | --- |
 | A fix is active, found in the last 5 seconds | Accepts the fix |
-| Practice mode is on, and the mistake is one it stops you for | Nothing. You retype it ([02](02-practice-mode.md)) |
+| Practice mode is on, and the mistake is one it stops you for | Starts the retype while the notch shows the card, for 6 seconds. It never writes the answer ([02](02-practice-mode.md)) |
 | No fix, but a next word is shown | Accepts the word ([06](06-next-word.md)) |
 | Anything else | Normal Tab |
 

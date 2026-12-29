@@ -13,7 +13,7 @@ Onceover underlines your English mistakes in any Mac app. You type the correct w
 | You | Onceover |
 | --- | --- |
 | Type `teh plan` | Underlines it. Tab gives `the plan` |
-| Type `She has went home.` | Shows `went` in the notch. Press ⌃⌥J, and type it over the wrong words |
+| Type `She has went home.` | Shows `went` in the notch. Press Tab, and type it over the wrong words |
 | Send a message with a mistake | Never delays Return. It offers the sentence once, after the message is gone |
 | Press ⌃⌥Space and describe an idea, also in Vietnamese | Writes a short English message at your cursor |
 | Press ⌃⌥M before you paste into an AI chat | Hides names, emails, phone numbers and keys, and puts them back later |

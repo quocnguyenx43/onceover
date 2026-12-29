@@ -28,7 +28,7 @@ struct ShortcutsPage: View {
                     .accessibilityValue(state.preferences.shortcuts[command]?.spoken ?? "None")
                 }
             }
-            SettingRow(title: "Accept a fix") { fixed("Tab") }
+            SettingRow(title: "Accept a fix, or start the retype") { fixed("Tab") }
             SettingRow(title: "Ignore", isLast: true) { fixed("Esc") }
             HStack {
                 Spacer()

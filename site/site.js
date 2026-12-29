@@ -26,10 +26,13 @@ function show(face, { ear = '', html = '', width = 560, close = 0, on = {}, menu
 }
 const quiet = () => show('rest');
 const card = (title, note, buttons = '') => `<div class="txt"><b>${title}</b><small>${note}</small></div>${buttons && `<div class="row">${buttons}</div>`}`;
-const later = '<button type="button" data-a="later">Later</button>', go = t => `<button type="button" class="pri" data-a="go">${t}</button>`;
+const later = '<button type="button" data-a="later">Later</button>', go = t => `<button type="button" class="pri" data-a="go">${t}<kbd>tab</kbd></button>`;
 nin.onclick = e => { const b = e.target.closest('[data-a],a'); if (!b) return; if (b.tagName === 'A') return quiet(); (act[b.dataset.a] || quiet)(); };
 $('mark').onclick = () => notch.classList.contains('menu') ? quiet() : show('rest', { width: 280, menu: true, html: [['how', 'How it works'], ['features', 'Features'], ['download', 'Get Onceover']].map(([i, l]) => `<a href="#${i}">${l}</a>`).join('') });
-addEventListener('keydown', e => { if (e.key === 'Escape') { if (retype) undo(); else quiet(); } });
+addEventListener('keydown', e => {
+  // Tab takes the offer in the notch. Without an offer, or from another control, it is a normal Tab.
+  if (e.key === 'Tab' && !e.shiftKey && act.go && nin.firstElementChild && [document.body, $('line'), $('mark')].includes(document.activeElement)) { e.preventDefault(); return act.go(); }
+  if (e.key === 'Escape') { if (retype) undo(); else quiet(); } });
 addEventListener('pointerdown', e => { if (notch.classList.contains('menu') && !notch.contains(e.target)) quiet(); });
 
 // ---------- the point of light ----------
@@ -61,8 +64,10 @@ async function look() {
   const mine = ++edit; marks = check(line.value); draw(); const m = marks.at(-1);
   if (!m) { if (line.value.trim()) show('right', { ear: 'No mistakes', close: 1800 }); return; }
   await send(mir.querySelectorAll('u')[marks.length - 1]); if (mine !== edit || retype) return;
-  show('found', { html: card(esc(m.fix), esc(m.why), later + go('Retype')), on: { go: () => start(m) } });
+  // As in the app: Tab writes a typo for you, and starts the retype for grammar.
+  const typo = m.type === 'typo'; show('found', { html: card(esc(m.fix), esc(m.why), later + go(typo ? 'Fix' : 'Retype')), on: { go: () => typo ? fix(m) : start(m) } });
 }
+function fix(m) { const v = line.value; line.value = v.slice(0, m.s) + m.fix + v.slice(m.e); marks = check(line.value); draw(); if (marks.length) look(); else show('right', { ear: 'Fixed', close: 1600 }); line.focus(); }
 function start(m) {
   retype = { s: m.s, tail: line.value.length - m.e, old: m.bad, fix: m.fix, why: m.why }; line.focus(); line.setSelectionRange(m.s, m.e); draw(); step();
   $('herotip').textContent = `Type "${m.fix}" over the selected words. Esc brings the old words back.`;
@@ -99,10 +104,10 @@ const levels = b => { const w = (t, x) => `<u class="${x <= b ? '' : 'later'}">$
 const FEATURES = [
   ['Fix with Tab', 'A typo gets a red wave. Press Tab, and it is correct.', [
     ['found', '1 to fix', doc(`I sent <u>teh</u> report.<kbd>the<small>tab</small></kbd>`), 2000], ['right', 'Fixed', doc(`I sent the report.${caret}`), 1500]]],
-  ['Type it again', 'Grammar stops you. The cursor selects the wrong words, and you type over them.', [
-    ['found', ['went', 'Use "went" alone for the past', 'Retype'], doc('She <u>has went</u> home.'), 2100], ['write', ['w<i>ent</i>', 'Use "went" alone for the past', '', .25], doc(`She <mark>w${caret}</mark> home.`), 450], ['write', ['we<i>nt</i>', 'Use "went" alone for the past', '', .5], doc(`She <mark>we${caret}</mark> home.`), 350], ['write', ['wen<i>t</i>', 'Use "went" alone for the past', '', .75], doc(`She <mark>wen${caret}</mark> home.`), 350], ['right', ['went', 'Right the first time', ''], doc(`She went home.${caret}`), 1700]]],
+  ['Type it again', 'Grammar stops you. Press Tab, and type over the wrong words.', [
+    ['found', ['went', 'Use "went" alone for the past', 'Retype<small>tab</small>'], doc('She <u>has went</u> home.'), 2100], ['write', ['w<i>ent</i>', 'Use "went" alone for the past', '', .25], doc(`She <mark>w${caret}</mark> home.`), 450], ['write', ['we<i>nt</i>', 'Use "went" alone for the past', '', .5], doc(`She <mark>we${caret}</mark> home.`), 350], ['write', ['wen<i>t</i>', 'Use "went" alone for the past', '', .75], doc(`She <mark>wen${caret}</mark> home.`), 350], ['right', ['went', 'Right the first time', ''], doc(`She went home.${caret}`), 1700]]],
   ['After you send', 'Return is never blocked. The notch offers the sentence once the message is gone.', [
-    ['rest', '', talk('<p>Is the report ready?</p>', `<footer>Yes, he need one more day${caret}</footer>`), 1500], ['found', ['<i>Yes, </i>he needs<i> one more day</i>', 'Sent. Type it right once?', 'Retype'], talk('<p>Is the report ready?</p>', '<p class="me">Yes, he need one more day</p>', '<footer></footer>'), 2700]]],
+    ['rest', '', talk('<p>Is the report ready?</p>', `<footer>Yes, he need one more day${caret}</footer>`), 1500], ['found', ['<i>Yes, </i>he needs<i> one more day</i>', 'Sent. Type it right once?', 'Retype<small>tab</small>'], talk('<p>Is the report ready?</p>', '<p class="me">Yes, he need one more day</p>', '<footer></footer>'), 2700]]],
   ['Your level', 'An IELTS target decides which mistakes stop you. It is a difficulty level, not a score.', [
     ['rest', ['IELTS 5.5', 'Tense, agreement and missing "to"', ''], levels(5.5), 1700], ['rest', ['IELTS 6.5', 'Articles, prepositions and plurals too', ''], levels(6.5), 1700], ['rest', ['IELTS 7.5', 'Phrasal verbs and word choice too', ''], levels(7.5), 1700]]],
   ['Describe and write', 'Say what you need in a few words. Read the message, then press Tab to insert it.', [

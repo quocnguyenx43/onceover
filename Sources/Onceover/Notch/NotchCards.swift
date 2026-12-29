@@ -29,7 +29,7 @@ struct PracticeView: View {
             Text(note).notchNote()
         } buttons: {
             NotchButton(title: "Later") { state.perform(.later) }
-            NotchButton(title: "Retype", key: state.preferences.shortcuts[.jump]?.symbols ?? "", isMain: true) { state.perform(.jump) }
+            NotchButton(title: "Retype", key: "tab", isMain: true) { state.perform(.jump) }
         }
     }
 

@@ -87,7 +87,7 @@ final class Coordinator {
     private func receive(_ event: KeyTap.Event) {
         switch event {
         case .typed where notchHasKeyboard, .moved where notchHasKeyboard: break
-        case .taken(.tab): accept()
+        case .taken(.tab): if case .practice = state.notch { perform(.jump) } else { accept() }
         case .taken(.escape): escape()
         case .taken(.undo): undoFix()
         case .taken(.command(let command)):
@@ -363,7 +363,7 @@ final class Coordinator {
         armed.undo = undo != nil
         armed.blockPaste = retype?.field != nil
         switch state.notch {
-        case .practice: armed.escape = true
+        case .practice: armed.escape = true; armed.tab = true   // Tab starts the retype while the card is open
         case .retype(let card): armed.escape = !card.inNotch
         case .write, .mask, .menu: armed.escape = false
         default: armed.escape = hint

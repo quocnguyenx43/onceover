@@ -33,7 +33,7 @@ flowchart TD
 
 ## Rules
 
-1. The cursor never jumps by itself. You press the Jump key first. Otherwise you could lose what you are typing.
+1. The cursor never jumps by itself. You press Tab while the card is open, or the Jump key at any time. Otherwise you could lose what you are typing.
 2. You type directly in your app, over the selected words. The notch shows your progress letter by letter.
 3. Pasting the answer does not count as practice.
 4. After a correct retype, the cursor returns to where you were.
