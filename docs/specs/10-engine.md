@@ -27,39 +27,30 @@ flowchart LR
 
 If both find the same mistake, the fast rule wins.
 
-## Targets
+## Targets and measurements
 
-These are targets, not measurements. Test on an M3 Mac with 16 GB.
+Measured on an M3 Mac with 16 GB, macOS 26.6.2, with version 0.1.0.
 
-| What | Target |
-| --- | --- |
-| Delay added to a key press | None you can feel, under 5 ms |
-| Fast rules after a pause | Under 50 ms |
-| AI check of one sentence | Under 700 ms |
-| CPU when you do not type | Under 1% |
-| Memory of the app | Under 150 MB, without the Apple model |
-
-The Apple model belongs to macOS. It uses memory too, but the app does not load its own copy.
-
-## Step 0: test before building
-
-**The 5 apps:** Notes, Mail, Slack in Chrome, Notion in Chrome, and the Claude app. Slack and Notion are tested in Chrome because their Mac apps are not installed. Plan: [step 0](../plans/2026-12-28-step-0-test.md).
-
-| Question | Test | Pass |
+| What | Target | Measured |
 | --- | --- | --- |
-| Can we read and underline text? | The 5 apps | 4 of 5 apps |
-| Can we select text and return the cursor? | The 5 apps | No pass mark. It decides where you retype: in the app or in the notch |
-| Is the model fast enough in the background? | 200 sentences in 1 hour, while another app is in front | Half under 700 ms, no refused requests |
-| Does the model find real mistakes? | 60 sentences with one known mistake | Finds 45 or more |
-| Does it leave good text alone? | 60 correct sentences, 20 of them mixed with Vietnamese | Marks 3 or fewer |
+| AI check of one sentence | Under 700 ms | 0.27 s in the middle, 0.34 s for 9 of 10 |
+| Replace words in another app | | 0.03 to 0.09 s |
+| CPU when you do not type | Under 1% | About 0.1% |
+| Memory of the app | Under 150 MB, without the Apple model | 162 MB |
 
-**The background test matters.** This app is almost never in front, and Apple may limit its model for background apps. This is not confirmed.
+Not measured yet: the delay of a key press, and the battery.
 
-If a test fails:
+**The Apple model:** with 30 wrong and 27 correct sentences, it found 25 mistakes and changed 6 correct sentences. All 6 were style, such as "thx" to "thanks", so `ModelChecker.isOnlyStyle` drops those. The fast rules find most of the mistakes that the model misses. Longer tests with real writing are still needed.
 
-- **Model:** test Qwen3 4B and Gemma 4 E2B with the same sentences. If both fail, stop and decide again.
-- **Apps, 2 or 3 of 5 pass:** build for those apps only.
-- **Apps, 0 or 1 pass:** stop. The idea does not work this way.
+## Where it works
+
+| App | Read and underline | Fix and retype in place |
+| --- | --- | --- |
+| Native Mac text fields | Tested | Tested |
+| Chrome, plain and rich text fields | Tested | Tested |
+| Notes, Mail, Slack, Notion, the Claude app, Safari | Not tested | Not tested |
+
+In a rich text field, Chrome does not count the breaks between paragraphs in its positions. `FocusedField` corrects this, and checks the selected words before it writes.
 
 ## Requirements
 

@@ -7,7 +7,7 @@ cask "onceover" do
   desc "Underlines English mistakes in any app and helps you retype them"
   homepage "https://github.com/quocnguyenx43/onceover"
 
-  depends_on macos: :tahoe
+  depends_on macos: ">= :tahoe"
   depends_on arch: :arm64
 
   app "Onceover.app"
