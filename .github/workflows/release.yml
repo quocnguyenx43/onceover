@@ -33,7 +33,9 @@ jobs:
           sed -i '' -e "s/^  version .*/  version \"$version\"/" -e "s/^  sha256 .*/  sha256 \"$sha\"/" Casks/onceover.rb
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -am "Point the cask at $version" && git push origin main
+          git commit -am "Point the cask at $version"
+          # Someone can push to main at the same moment.
+          for try in 1 2 3; do git pull --rebase origin main && git push origin main && exit 0; sleep 5; done; exit 1
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
