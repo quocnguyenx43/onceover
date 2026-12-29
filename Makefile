@@ -6,7 +6,7 @@ ifeq ($(shell xcode-select -p),/Library/Developer/CommandLineTools)
 TEST_FLAGS := -Xswiftc -F$(CLT)/Frameworks -Xlinker -F$(CLT)/Frameworks -Xlinker -rpath -Xlinker $(CLT)/Frameworks -Xlinker -rpath -Xlinker $(CLT)/usr/lib
 endif
 
-.PHONY: harper test app dmg preview site deploy downloads run clean
+.PHONY: harper test app dmg preview site deploy stats run clean
 
 harper:
 	scripts/build-harper.sh
@@ -39,9 +39,9 @@ WRANGLER := 4.177.0
 deploy: site
 	npx --yes wrangler@$(WRANGLER) pages deploy --branch main --commit-dirty=true
 
-# Days are in Vietnam time
-downloads:
-	@npx --yes wrangler@$(WRANGLER) d1 execute onceover-downloads --remote --command "SELECT day, version, count FROM downloads UNION ALL SELECT 'total', '', coalesce(sum(count), 0) FROM downloads ORDER BY day" --json | python3 -c "import json, sys; [print(f\"{r['day']:12}{r['version']:8}{r['count']:>6}\") for r in json.load(sys.stdin)[0]['results']]"
+# Visits and downloads of the landing page. Days are in Vietnam time.
+stats:
+	@npx --yes wrangler@$(WRANGLER) d1 execute onceover-downloads --remote --json --command "SELECT day, name, count FROM counts" | python3 scripts/stats.py
 
 run: app
 	open dist/Onceover.app
