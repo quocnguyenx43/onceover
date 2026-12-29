@@ -57,6 +57,9 @@ public final class History: @unchecked Sendable {
 
     deinit { sqlite3_close(database) }
 
+    /// Waits until everything is written. Call it before the app quits.
+    public func finish() { queue.sync {} }
+
     public func add(_ mistake: Mistake, app: String, sentence: String?, at date: Date = .now) {
         queue.async { [self] in
             run("INSERT INTO mistakes VALUES (?, ?, ?, ?, ?, ?)", [date.timeIntervalSince1970, mistake.wrong, mistake.fix, mistake.group.rawValue, app, sentence])

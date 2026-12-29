@@ -57,7 +57,9 @@ import Testing
     }
 
     @Test func keepsDataAfterReopen() {
-        History(url: file).addWords(12, at: now)
+        let history = History(url: file)
+        history.addWords(12, at: now)
+        history.finish()
         #expect(History(url: file).summary(.week, now: now).words == 12)
     }
 

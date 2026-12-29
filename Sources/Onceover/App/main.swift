@@ -21,6 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         coordinator = Coordinator(state: AppState(history: History()))
         coordinator?.start()
     }
+    func applicationWillTerminate(_ notification: Notification) { coordinator?.state.history.finish() }
     /// Opening the app again shows Settings: it has no Dock icon.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         coordinator?.windows.open(.settings)
