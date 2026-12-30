@@ -167,5 +167,5 @@ make preview  # every screen as a PNG file, in dist/preview
 ---
 
 <div align="center">
-<sub>© 2026 <a href="https://quocnguyenx43.vercel.app">Quoc Nguyen</a>. All rights reserved. Includes Harper, under the Apache License 2.0: see <a href="THIRD_PARTY.md">THIRD_PARTY.md</a>.</sub>
+<sub>© 2026 <a href="https://quocnguyenx43.vercel.app">Quoc Nguyen</a>. Released under the <a href="LICENSE">MIT License</a>. Includes Harper, under the Apache License 2.0: see <a href="THIRD_PARTY.md">THIRD_PARTY.md</a>.</sub>
 </div>
