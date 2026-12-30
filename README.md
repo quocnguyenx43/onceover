@@ -6,7 +6,7 @@
 
 **Write in any app. Get it right yourself.**
 
-Onceover shows your English mistakes while you write on your Mac.<br>You type the correct words yourself, so you learn to stop making them.
+Onceover pairs with you on your English mistakes while you write on your Mac.<br>You type the correct words yourself, so you learn to stop making them.
 
 [**Download for Mac**](https://getonceover.pages.dev) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Features](#features) &nbsp;·&nbsp; [Privacy](#privacy) &nbsp;·&nbsp; [Build](#build)
 
