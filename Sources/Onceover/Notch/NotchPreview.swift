@@ -21,6 +21,7 @@ enum NotchPreview {
         save(NotchScene(model: model(state, .menu, notchWidth: 185)), CGSize(width: 680, height: 460), "notch-menu-no-access", folder)
         save(MarkSheet(), CGSize(width: 760, height: 420), "marks", folder)
         save(ChipView(fix: "I want to discuss") {}.padding(30).background(.white), CGSize(width: 260, height: 94), "chip", folder)
+        save(ChipView(fix: "show", wrong: "shwo") {}.padding(30).background(.white), CGSize(width: 260, height: 94), "chip-no-underline", folder)
         for scheme in [ColorScheme.light, .dark] { save(PopoverSheet().environment(\.colorScheme, scheme), CGSize(width: 440, height: 440), "popover-\(scheme)", folder, dark: scheme == .dark) }
         for onDark in [false, true] { save(underlines(onDark: onDark), "underlines-\(onDark ? "dark" : "light")", folder) }
         save(GlowSheet(), CGSize(width: 1200, height: 700), "glow", folder)

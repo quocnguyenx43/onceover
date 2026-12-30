@@ -59,6 +59,7 @@ stateDiagram-v2
 5. With Reduce Motion on, it uses simple fades.
 6. In the Quiet state only the mark moves, slowly. This uses some battery, so **Less motion** in Settings stops it. The cost is not measured yet.
 7. On a screen without a notch, it is a small pill at the top center.
+8. With more than one screen, it moves to the screen of the text field that you type in. Before that, it is on the screen with a real notch.
 
 ## Click the mark
 

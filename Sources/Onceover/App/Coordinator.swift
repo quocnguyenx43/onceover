@@ -14,6 +14,7 @@ final class Coordinator {
     // The field that the person writes in, and what we know about it
     var field: FocusedField?
     var snapshot: FocusedField.Snapshot?
+    private var fieldFrame: CGRect?
     private(set) var marks: [Mistake] = []
     private var rects: [String: [CGRect]] = [:]
     private var active: Mistake?
@@ -186,14 +187,15 @@ final class Coordinator {
     @discardableResult
     func read() async -> Bool {
         let now = edit, allowed = isAllowed
-        let result = await Self.away { () -> (FocusedField, FocusedField.Snapshot)? in
+        let result = await Self.away { () -> (FocusedField, FocusedField.Snapshot, CGRect?)? in
             guard let field = try? FocusedField.focused(allowed: allowed), let snapshot = field.read() else { return nil }
-            return (field, snapshot)
+            return (field, snapshot, field.frame.map(Screen.flip))
         }
         guard now == edit, !state.isPaused else { return false }
-        guard let (new, text) = result else { field = nil; snapshot = nil; return false }
+        guard let (new, text, frame) = result else { field = nil; snapshot = nil; return false }
         if field.map({ !CFEqual($0.element, new.element) }) ?? true { known = []; offered = [] }
-        field = new; snapshot = text
+        field = new; snapshot = text; fieldFrame = frame
+        if let frame { notch.follow(.at(CGPoint(x: frame.midX, y: frame.midY))) }
         return true
     }
 
@@ -318,10 +320,19 @@ final class Coordinator {
             guard let lines = rects[id(m)], !lines.isEmpty else { return nil }
             return UnderlineMark(id: id(m), rects: lines, isTypo: m.isTypo, isActive: m.key == active?.key, isAboveTarget: state.preferences.practice && !m.isTypo && !stops(m, app))
         }, onDark: dark)
-        if let active, hintEnds > .now, !stops(active, app), let rect = rects[id(active)]?.last {
-            chip.show(fix: active.fix, at: rect) { [weak self] in self?.accept() }
+        if let active, hintEnds > .now, !stops(active, app) {
+            let rect = rects[id(active)]?.last
+            chip.show(fix: active.fix, wrong: rect == nil ? active.wrong : nil, at: rect ?? placeWithoutWord) { [weak self] in self?.accept() }
         } else { chip.hide() }
         arm()
+    }
+
+    /// Some fields, such as the address bar of Chrome, do not tell where a word is. Then the chip belongs to the field, or to the notch.
+    private var placeWithoutWord: CGRect {
+        guard let frame = fieldFrame, let screen = NSScreen.at(CGPoint(x: frame.midX, y: frame.midY)) else { return CGRect(origin: notch.markCenter, size: .zero).insetBy(dx: 0, dy: -16) }
+        let shown = frame.intersection(screen.visibleFrame), seen = shown.isNull ? frame : shown
+        // Below a small field, and inside the bottom edge of a large one.
+        return seen.height < 80 ? seen : CGRect(x: seen.minX + 8, y: seen.minY + 50, width: 0, height: 0)
     }
 
     private func mouseMoved() {

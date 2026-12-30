@@ -48,6 +48,7 @@ Not measured yet: the delay of a key press, and the battery.
 | --- | --- | --- |
 | Native Mac text fields | Tested | Tested |
 | Chrome, plain and rich text fields | Tested | Tested |
+| Chrome, address bar | Read only: it does not tell where a word is | Not tested |
 | Notes, Mail, Slack, Notion, the Claude app, Safari | Not tested | Not tested |
 
 In a rich text field, Chrome does not count the breaks between paragraphs in its positions. `FocusedField` corrects this, and checks the selected words before it writes.

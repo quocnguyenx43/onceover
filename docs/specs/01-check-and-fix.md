@@ -64,7 +64,7 @@ An older underline still works: click it, or press the jump shortcut, and it bec
 | The app lets us | You get |
 | --- | --- |
 | Read text and know where it is on screen | Underlines in the text |
-| Read text only | The mistake appears in the notch |
+| Read text, but not know where a word is (the address bar of Chrome) | No underline. The `Tab` hint shows the wrong word and the fix, below the field. It is inside the bottom edge of a large field, and below the notch if the app does not tell where the field is |
 | Not read text | The mark is grey: not available here |
 
 Always off: password fields. Off by default: terminals and code editors. Google Docs needs its accessibility mode, so release 1 does not promise it.

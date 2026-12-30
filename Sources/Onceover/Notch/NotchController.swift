@@ -14,13 +14,14 @@ final class NotchController {
     private let light: LightDrop
     private var watcher: Task<Void, Never>?
     private var outsideClicks: Any?
+    private var screen = NotchPlace.firstScreen
 
     /// The app that the person used when the notch took the keyboard.
     private(set) var previousApp: NSRunningApplication?
 
     init(state: AppState) {
         self.state = state
-        model = NotchModel(state: state, place: .current)
+        model = NotchModel(state: state, place: .on(NotchPlace.firstScreen))
         panel = NotchPanel(frame: .zero, level: .notch, clickThrough: false)
         shadow = OverlayPanel(frame: .zero, level: .notchShadow, clickThrough: true)
         glow = RetypeGlow(state: state)
@@ -30,7 +31,11 @@ final class NotchController {
         panel.onKey = { [weak self] in self?.handle($0) ?? false }
         place()
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.place() }
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                if !NSScreen.screens.contains(where: { $0 == self.screen }) { self.screen = NotchPlace.firstScreen }
+                self.place()
+            }
         }
         watcher = Task { [weak self] in
             for await next in Observations({ state.notch }) { self?.change(to: next) }
@@ -46,6 +51,13 @@ final class NotchController {
         releaseKeyboard()
         shadow.orderOut(nil)
         panel.orderOut(nil)
+    }
+
+    /// Moves to the screen that the person types on.
+    func follow(_ next: NSScreen?) {
+        guard let next, next != screen else { return }
+        screen = next
+        place()
     }
 
     /// The middle of the mark, in screen coordinates of AppKit.
@@ -67,7 +79,7 @@ final class NotchController {
         if next.needsKeyboard { takeKeyboard() } else { releaseKeyboard() }
         let wasCorrect = if case .correct = model.shown { true } else { false }
         model.show(next)
-        if case .retype = next, let screen = NotchPlace.screen { glow.show(on: screen) } else { glow.hide() }
+        if case .retype = next, let screen { glow.show(on: screen) } else { glow.hide() }
         if case .correct = next, !wasCorrect { light.burst(at: markCenter) }
         watchClicks(next == .menu)
     }
@@ -80,7 +92,7 @@ final class NotchController {
     }
 
     private func place() {
-        model.place = .current
+        model.place = .on(screen)
         let top = model.place.top
         panel.setFrame(CGRect(x: top.x - Self.size.width / 2, y: top.y - Self.size.height, width: Self.size.width, height: Self.size.height), display: true)
         shadow.setFrame(panel.frame.insetBy(dx: -90, dy: -90).offsetBy(dx: 0, dy: -90), display: true)
