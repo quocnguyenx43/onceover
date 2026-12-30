@@ -1,4 +1,4 @@
-New in 0.1.5: the version of the app is at the bottom of the menu bar menu and of Settings.
+New in 0.1.6: a new description in the README. The app works the same as 0.1.5.
 
 - Underlines typos and grammar mistakes in any app. Tab accepts a fix.
 - Practice mode: jump to the mistake and type it again, with three help levels and an IELTS target.
