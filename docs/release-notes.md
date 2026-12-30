@@ -1,4 +1,4 @@
-New in 0.1.4: a menu bar icon, missions in Stats with a small celebration in the notch, and cleaner notch cards that close with a click outside. The fix also shows in fields that hide word positions, such as the address bar of Chrome, and the notch follows the screen that you type on.
+New in 0.1.5: the version of the app is at the bottom of the menu bar menu and of Settings.
 
 - Underlines typos and grammar mistakes in any app. Tab accepts a fix.
 - Practice mode: jump to the mistake and type it again, with three help levels and an IELTS target.
