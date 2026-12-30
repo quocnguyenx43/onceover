@@ -37,3 +37,4 @@ All can be changed.
 1. A change works at once. No restart.
 2. If another app already uses a shortcut, Settings says so.
 3. A new user sees three questions only: permission, IELTS target, practice on or off.
+4. The version is at the bottom of the sidebar.

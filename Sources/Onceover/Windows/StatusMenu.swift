@@ -56,6 +56,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         }
         let status = NSMenuItem(title: state.offReason ?? "Ready", action: nil, keyEquivalent: "")
         status.isEnabled = false
+        let version = NSMenuItem(title: AppVersion.text, action: nil, keyEquivalent: "")
+        version.isEnabled = false
         let practice = row("Practice mode", MenuIcon.practice, .togglePractice, .practice)
         practice.state = state.preferences.practice ? .on : .off
         return [status]
@@ -72,8 +74,14 @@ final class StatusMenu: NSObject, NSMenuDelegate {
                 .separator(),
                 row(state.isPaused ? "Resume" : "Pause for 1 hour", state.isPaused ? MenuIcon.resume : MenuIcon.pause, .pause),
                 row("Quit Onceover", "power", .quit),
+                .separator(), version,
             ]
     }
+}
+
+enum AppVersion {
+    /// "Onceover 0.1.4". `swift run` has no Info.plist, so it has no number.
+    static let text = "Onceover \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "(development)")"
 }
 
 /// The same pictures in the menu bar and in the notch.

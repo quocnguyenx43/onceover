@@ -48,6 +48,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 2) {
             ForEach(SettingsPage.allCases) { item in SidebarRow(page: item, isChosen: item == page) { page = item } }
             Spacer()
+            Text(AppVersion.text).note().textSelection(.enabled).padding(.horizontal, 10).padding(.bottom, 4)
         }
         .padding(10)
         .frame(width: 184)

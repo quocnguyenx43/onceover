@@ -69,7 +69,7 @@ A click in another app closes the menu, Describe and write, the mask card, and a
 
 ## Menu bar
 
-The mark is also in the menu bar while the app runs. It is grey when nothing is checked. Its menu shows the state, the items of the notch menu, and Stats, Words, Settings and Quit.
+The mark is also in the menu bar while the app runs. It is grey when nothing is checked. Its menu shows the state, the items of the notch menu, Stats, Words, Settings and Quit, and the version.
 
 ## Milestone
 
