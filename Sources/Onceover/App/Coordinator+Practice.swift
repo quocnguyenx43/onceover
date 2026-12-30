@@ -86,7 +86,7 @@ extension Coordinator {
         guard let run = retype else { return }
         retype = nil
         let group = run.mistake.group, isDrill = run.mistake.range.length == 0
-        if !isDrill, state.preferences.keepHistory { state.history.addRetype(group: group, rightFirstTime: run.retype.isClean) }
+        if !isDrill, state.preferences.keepHistory { state.history.addRetype(group: group, rightFirstTime: run.retype.isClean); checkMissions() }
         if let field = run.field {
             forget(run.mistake)
             Task {

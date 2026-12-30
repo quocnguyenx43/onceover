@@ -31,14 +31,14 @@ struct NotchView: View {
 
     private var ear: some View {
         ZStack(alignment: .leading) {
-            if !model.shown.ear.isEmpty {
-                Text(model.shown.ear)
-                    .font(.system(size: 13)).foregroundStyle(NotchTone.ear).lineLimit(1).fixedSize()
-                    .id(model.shown.ear)
+            if !model.ear.isEmpty {
+                Text(model.ear)
+                    .font(.system(size: 13, weight: .medium)).foregroundStyle(NotchTone.ear).lineLimit(1).fixedSize()
+                    .id(model.ear)
                     .transition(.asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.25).delay(0.12)), removal: .opacity.animation(.easeOut(duration: 0.1))))
             }
         }
-        .padding(.leading, 14)
+        .padding(.leading, model.shown == .menu ? 20 : 14)
         .frame(width: model.size.width, height: model.place.height, alignment: .leading)
     }
 
@@ -46,7 +46,7 @@ struct NotchView: View {
         let key = model.shown.contentKey, isMenu = model.shown == .menu, top = model.place.height
         if let width = model.shown.openWidth {
             card
-                .padding(isMenu ? EdgeInsets(top: top + 4, leading: 8, bottom: 10, trailing: 8) : EdgeInsets(top: top + 8, leading: 78, bottom: 18, trailing: 18))
+                .padding(isMenu ? EdgeInsets(top: top + 6, leading: 8, bottom: 10, trailing: 8) : EdgeInsets(top: top + 8, leading: 78, bottom: 18, trailing: 18))
                 .frame(width: width, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { model.measured($0, for: key) }
@@ -61,6 +61,7 @@ struct NotchView: View {
         case .practice(let card): PracticeView(card: card, state: model.state).focusIn()
         case .retype(let card): RetypeView(card: card, model: model).focusIn()
         case .correct(let card): CorrectView(card: card, state: model.state).focusIn()
+        case .milestone(let card): MilestoneView(card: card, state: model.state).focusIn()
         case .tip(let word, let example): TipView(word: word, example: example)
         case .write(let card): WriteView(card: card, model: model)
         case .mask(let items): MaskView(items: items, model: model)

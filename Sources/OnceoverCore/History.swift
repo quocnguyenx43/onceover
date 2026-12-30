@@ -123,6 +123,24 @@ public final class History: @unchecked Sendable {
         }
     }
 
+    /// The goals over all time, always in the same order.
+    public func missions(now: Date = .now) -> [Mission] {
+        queue.sync {
+            let hours = rows("SELECT hour FROM words") { sqlite3_column_double($0, 0) }
+            let days = Set(hours.map { Calendar.current.startOfDay(for: Date(timeIntervalSince1970: $0)) }).count
+            let leftBehind = sum("""
+                SELECT count(*) FROM (SELECT max(at) AS last FROM mistakes GROUP BY lower(wrong), lower(fix) HAVING count(*) >= 3)
+                WHERE last < ? AND (SELECT sum(count) FROM words WHERE hour > last) >= 500
+                """, [now.timeIntervalSince1970 - 14 * 86_400])
+            return [
+                Mission(kind: .words, count: sum("SELECT sum(count) FROM words", [])),
+                Mission(kind: .rightFirstTime, count: sum("SELECT sum(clean) FROM retypes", [])),
+                Mission(kind: .days, count: days),
+                Mission(kind: .leftBehind, count: leftBehind),
+            ]
+        }
+    }
+
     /// Deletes everything. `secure_delete` writes zeros over the old rows, and VACUUM makes the file small again.
     public func deleteAll() {
         queue.sync {

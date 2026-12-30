@@ -63,11 +63,14 @@ final class NotchModel {
         return place.notchWidth + 2 * (text == 0 ? 40 : max(72, text + 26))
     }
 
+    /// The text beside the notch. The menu shows if the app works at this moment.
+    var ear: String { shown == .menu ? state.hasPermission ? state.offReason ?? "Ready" : "Off" : shown.ear }
+
     /// The middle of the mark, from the top center of the notch.
     var markOffset: CGPoint {
         if shown.openWidth != nil, shown != .menu { return CGPoint(x: 40 - size.width / 2, y: place.height + 32) }
         let isAlone = place.notchWidth == 0 && shown.ear.isEmpty && shown != .menu
-        return CGPoint(x: isAlone ? 0 : size.width / 2 - 20, y: place.height / 2)
+        return CGPoint(x: isAlone ? 0 : size.width / 2 - (shown == .menu ? 31 : shown.ear.isEmpty ? 20 : 25), y: place.height / 2)
     }
 
     var mark: MarkState {
@@ -79,7 +82,7 @@ final class NotchModel {
         case .found, .practice: .found
         case .note(_, let good): good ? .right : .rest
         case .retype(let card): card.wrong ? .found : .write(card.progress)
-        case .correct: .right
+        case .correct, .milestone: .right
         }
     }
 }
@@ -92,7 +95,8 @@ extension NotchState {
         case .practice, .retype, .mask: 570
         case .correct(let card): card.nextLevel == nil ? 400 : 570
         case .tip: 440
-        case .write(.ask), .write(.working): 520
+        case .milestone: 480
+        case .write(.ask), .write(.working): 570
         case .write(.result): 540
         case .write(.failed): 500
         case .menu: 330
@@ -117,6 +121,7 @@ extension NotchState {
         case .retype(let card): "retype \(card.target)"
         case .correct(let card): "correct \(card.text)"
         case .tip(let word, _): "tip \(word)"
+        case .milestone(let card): "milestone \(card.title)"
         case .write(.ask), .write(.working): "ask"
         case .write(.result(let text)): "result \(text)"
         case .write(.failed(let text)): "failed \(text)"
@@ -124,6 +129,8 @@ extension NotchState {
         case .menu: "menu"
         }
     }
+
+    var closesOnOutsideClick: Bool { self == .menu || needsKeyboard }
 
     var needsKeyboard: Bool {
         switch self {

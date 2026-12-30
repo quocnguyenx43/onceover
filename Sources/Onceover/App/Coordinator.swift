@@ -7,6 +7,7 @@ final class Coordinator {
     let state: AppState
     let notch: NotchController
     let windows: WindowsController
+    private let statusMenu: StatusMenu
     let model = ModelChecker()
     private let underlines: UnderlineOverlay, chip: HintChip, popover: MistakePopover, drop: LightDrop
     private(set) lazy var keys = KeyTap { event in Task { @MainActor [weak self] in self?.receive(event) } }
@@ -37,11 +38,14 @@ final class Coordinator {
     var hidden = HiddenValues()
     var maskTarget: (FocusedField, FocusedField.Snapshot, String?)?
     var lastWordSentence = ""
+    /// Waits here until the notch is free.
+    var milestone: MilestoneCard?
 
     init(state: AppState) {
         self.state = state
         notch = NotchController(state: state)
         windows = WindowsController(state: state)
+        statusMenu = StatusMenu(state: state)
         underlines = UnderlineOverlay(state: state); chip = HintChip(state: state); popover = MistakePopover(state: state); drop = LightDrop(state: state)
     }
 
@@ -299,6 +303,7 @@ final class Coordinator {
     func countWords(in sentence: String) {
         guard state.preferences.keepHistory, countedSentences.insert(sentence).inserted else { return }
         state.history.addWords(TextScope.wordCount(sentence))
+        checkMissions()
     }
 
     // MARK: Hints on screen
@@ -434,11 +439,19 @@ final class Coordinator {
     }
 
     func quiet() {
-        guard state.hasPermission else { return set(.off("Allow access")) }
-        if state.isPaused { return set(.off("Paused")) }
-        guard state.preferences.checking else { return set(.off("Off")) }
+        state.offReason = offReason
+        if let reason = state.offReason { return set(.off(reason)) }
+        guard let card = milestone else { return set(.quiet) }
+        milestone = nil
+        set(.milestone(card), close: 7)
+    }
+
+    private var offReason: String? {
+        guard state.hasPermission else { return "Allow access" }
+        if state.isPaused { return "Paused" }
+        guard state.preferences.checking else { return "Off" }
         let id = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""
-        set(id != Bundle.main.bundleIdentifier && state.preferences.rule(for: id) == .off ? .off("Off here") : .quiet)
+        return id != Bundle.main.bundleIdentifier && state.preferences.rule(for: id) == .off ? "Off here" : nil
     }
 
     private func settingsChanged() { cancelRetype(); arm(); quiet(); recheck() }

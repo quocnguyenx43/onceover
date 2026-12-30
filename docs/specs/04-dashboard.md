@@ -29,6 +29,19 @@ Practice: 14 retyped, 11 right the first time
 | Mistakes per 100 words | The main number. It is fair on busy and quiet days |
 | Practice | How many you retyped, and how many were right the first time |
 
+## Missions
+
+Four goals over all time, each with a bar to the next step. A new step shows once in the notch ([03](03-notch-ui.md)).
+
+| Mission | Counts |
+| --- | --- |
+| Words checked | Words in checked sentences |
+| Right the first time | Retypes without a wrong letter |
+| Days of writing | Days with at least one checked sentence. A day off takes nothing away |
+| Mistakes left behind | Mistakes that you made 3 times or more, and then not again for 2 weeks and 500 words |
+
+The steps are in `Sources/OnceoverCore/Mission.swift`. No mission rewards a mistake.
+
 ## Rules
 
 1. One mistake counts once, even if you see it many times.

@@ -26,20 +26,28 @@ struct WriteView: View {
     }
 
     private var field: some View {
-        TextField("", text: $idea, prompt: Text("Describe it in Vietnamese or English").foregroundStyle(NotchTone.around))
+        CardRow {
+            input.frame(height: 48) // on the middle of the mark
+        } buttons: {
+            NotchButton(title: "Close", key: "esc") { model.state.perform(.close) }
+            NotchButton(title: "Write", key: "↩", isMain: true, action: submit).disabled(model.isWorking || trimmed.isEmpty)
+        }
+    }
+
+    private var trimmed: String { idea.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private func submit() { if !trimmed.isEmpty { model.state.perform(.describe(trimmed)) } }
+
+    private var input: some View {
+        TextField("", text: $idea, prompt: Text("What do you want to say?").foregroundStyle(NotchTone.around))
             .textFieldStyle(.plain)
             .font(.system(size: 19)).tracking(-0.19)
             .foregroundStyle(.white.opacity(model.isWorking ? 0.6 : 1))
             .tint(NotchTone.mint)
             .focused($focused)
             .disabled(model.isWorking)
-            .frame(height: 38)
-            .padding(.top, 5) // on the middle of the mark
             .accessibilityLabel("Describe what to write")
-            .onSubmit {
-                let text = idea.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !text.isEmpty { model.state.perform(.describe(text)) }
-            }
+            .onSubmit(submit)
             .onAppear { Task { focused = true } }
     }
 

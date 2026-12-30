@@ -15,6 +15,8 @@ enum NotchState: Equatable {
     case retype(RetypeCard)
     case correct(CorrectCard)
     case tip(word: String, example: String)
+    /// A new step in a mission.
+    case milestone(MilestoneCard)
     case write(WriteCard)
     case mask([PrivateItem])
     case menu
@@ -49,8 +51,13 @@ struct CorrectCard: Equatable {
     var nextLevel: HelpLevel?
 }
 
+struct MilestoneCard: Equatable {
+    var title: String      // 1,000 words checked
+    var note: String
+}
+
 enum WriteCard: Equatable {
-    case ask               // a text field: "Describe it in Vietnamese or English"
+    case ask               // a text field: "What do you want to say?"
     case working(String)
     case result(String)
     case failed(String)    // a sentence that says what went wrong and what to do
@@ -77,6 +84,10 @@ final class AppState {
     var words: WordLists { didSet { Storage.save(words, as: "words"); wordsChanged() } }
     var notch: NotchState = .quiet
     var pausedUntil: Date?
+    /// Why nothing is checked at this moment: "Off here", "Paused". Nil if it works.
+    var offReason: String?
+    /// The last step that the person knows about, for each mission. Nil before the first look.
+    var missionSteps: [String: Int]? { didSet { Storage.save(missionSteps, as: "missions") } }
     /// Accessibility permission. The coordinator keeps it up to date.
     var hasPermission = false
     let history: History
@@ -89,6 +100,7 @@ final class AppState {
         self.history = history
         preferences = Storage.load("preferences") ?? Preferences()
         words = Storage.load("words") ?? WordLists()
+        missionSteps = Storage.load("missions")
     }
 
     var isPaused: Bool { pausedUntil.map { $0 > .now } ?? false }

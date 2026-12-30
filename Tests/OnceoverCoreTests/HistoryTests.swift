@@ -56,6 +56,31 @@ import Testing
         #expect(history.recentRetypes(of: .articles) == (0, 0))
     }
 
+    @Test func missionsCountGoodWriting() {
+        let history = History(url: file)
+        func count(_ kind: Mission.Kind) -> Int { history.missions(now: now).first { $0.kind == kind }!.count }
+        #expect(history.missions(now: now).allSatisfy { $0.count == 0 && $0.reached == 0 && $0.progress == 0 })
+        for _ in 0..<3 { history.add(mistake("teh", "the", .typo), app: "a", sentence: nil, at: days(-20)); history.add(mistake("wich", "which", .typo), app: "a", sentence: nil, at: days(-20)) }
+        for _ in 0..<2 { history.add(mistake("a hour", "an hour", .articles), app: "a", sentence: nil, at: days(-20)) }
+        history.addWords(300, at: days(-19)); history.addWords(100, at: days(-19).addingTimeInterval(3600))
+        #expect(count(.leftBehind) == 0) // not enough writing to know
+        history.addWords(200, at: days(-1))
+        #expect(count(.words) == 600 && count(.days) == 2 && count(.leftBehind) == 2)
+        history.add(mistake("Teh", "The", .typo), app: "a", sentence: nil, at: now)
+        #expect(count(.leftBehind) == 1)
+        history.addRetype(group: .tense, rightFirstTime: true, at: now); history.addRetype(group: .tense, rightFirstTime: false, at: now)
+        #expect(count(.rightFirstTime) == 1)
+    }
+
+    @Test func missionStepsAreNewsOnce() {
+        let words = Mission(kind: .words, count: 1_200), days = Mission(kind: .days, count: 2)
+        #expect(words.reached == 1_000 && words.next == 5_000 && words.progress == 0.24)
+        #expect(Mission.news(in: [words, days], known: ["words": 500]) == [words])
+        #expect(Mission.news(in: [words, days], known: ["words": 1_000]).isEmpty)
+        let last = Mission(kind: .days, count: 400)
+        #expect(last.next == nil && last.reached == 365 && last.progress == 1)
+    }
+
     @Test func keepsDataAfterReopen() {
         let history = History(url: file)
         history.addWords(12, at: now)

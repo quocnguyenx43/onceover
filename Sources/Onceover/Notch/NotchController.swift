@@ -77,11 +77,13 @@ final class NotchController {
 
     private func change(to next: NotchState) {
         if next.needsKeyboard { takeKeyboard() } else { releaseKeyboard() }
+        let wasShown = model.shown
         let wasCorrect = if case .correct = model.shown { true } else { false }
         model.show(next)
         if case .retype = next, let screen { glow.show(on: screen) } else { glow.hide() }
         if case .correct = next, !wasCorrect { light.burst(at: markCenter) }
-        watchClicks(next == .menu)
+        if case .milestone = next, wasShown != next { light.burst(at: markCenter, isBig: true) }
+        watchClicks(next.closesOnOutsideClick)
     }
 
     private func takeKeyboard() {
@@ -98,11 +100,14 @@ final class NotchController {
         shadow.setFrame(panel.frame.insetBy(dx: -90, dy: -90).offsetBy(dx: 0, dy: -90), display: true)
     }
 
-    /// A click in another app closes the menu, as for every menu on the Mac.
+    /// A click in another app closes the menu and the boxes that you type in, as for every menu on the Mac.
     private func watchClicks(_ on: Bool) {
         if on, outsideClicks == nil {
             outsideClicks = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
-                MainActor.assumeIsolated { self?.state.perform(.close) }
+                MainActor.assumeIsolated { 
+                    guard let self else { return }
+                    if case .retype = self.model.shown { self.state.perform(.undo) } else { self.state.perform(.close) }
+                }
             }
         } else if !on, let monitor = outsideClicks {
             NSEvent.removeMonitor(monitor)

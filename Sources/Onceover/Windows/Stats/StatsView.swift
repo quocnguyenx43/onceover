@@ -5,6 +5,7 @@ struct StatsView: View {
     let state: AppState
     @State private var period: Period
     @State private var summary: Summary
+    @State private var missions: [Mission]
     @State private var openRow: String?
     @State private var askDelete: Bool
 
@@ -12,6 +13,7 @@ struct StatsView: View {
         self.state = state
         _period = State(initialValue: period)
         _summary = State(initialValue: state.history.summary(period))
+        _missions = State(initialValue: state.history.missions())
         _openRow = State(initialValue: openRow)
         _askDelete = State(initialValue: askDelete)
     }
@@ -46,7 +48,7 @@ struct StatsView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in reload() }
     }
 
-    private func reload() { summary = state.history.summary(period) }
+    private func reload() { summary = state.history.summary(period); missions = state.history.missions() }
 
     private var filled: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -54,6 +56,8 @@ struct StatsView: View {
                 headline.frame(width: 226, alignment: .leading)
                 StatsChart(line: summary.line, period: period)
             }
+            Hairline().padding(.vertical, 18)
+            StatsMissions(missions: missions)
             Hairline().padding(.vertical, 18)
             StatsLists(summary: summary, openRow: $openRow) { state.perform(.practise(wrong: $0.wrong, fix: $0.fix)) }
         }
@@ -91,7 +95,7 @@ struct StatsView: View {
                     Text("Delete every count on this Mac? You cannot undo this.")
                     Spacer()
                     Button("Keep") { askDelete = false }.buttonStyle(.quiet).keyboardShortcut(.cancelAction)
-                    Button("Delete everything") { state.history.deleteAll(); askDelete = false; openRow = nil; reload() }.buttonStyle(.pill)
+                    Button("Delete everything") { state.history.deleteAll(); state.missionSteps = [:]; askDelete = false; openRow = nil; reload() }.buttonStyle(.pill)
                 } else {
                     Text(summary.retyped == 0 ? "Practice: nothing retyped yet" : "Practice: \(summary.retyped.formatted()) retyped, \(summary.rightFirstTime.formatted()) right the first time")
                     Spacer()

@@ -58,7 +58,7 @@ actor ModelChecker {
         if !context.isEmpty { prompt = "Text before the cursor: \(context.suffix(400))\n" + prompt }
         if let old { prompt += "\nWrite it in a different way from this: \(old)" }
         let answer = try await ask("""
-        You write short English messages for a person. The person describes a message in Vietnamese or English. Write only that message, in natural and simple English, ready to send. No title, no explanation, no quotes, no placeholders in brackets. Do not add facts that the description does not give.
+        You write short English messages for a person. The person describes a message in any language. Write only that message, in natural and simple English, ready to send. No title, no explanation, no quotes, no placeholders in brackets. Do not add facts that the description does not give.
         Describe: xin nghỉ thứ 6, lịch sự, ngắn
         Hi, could I take this Friday off? Thank you.
         Describe: báo trễ 15 phút
@@ -79,7 +79,7 @@ actor ModelChecker {
 
     /// Replaces selected text: "make it shorter".
     func rewrite(_ text: String, as idea: String) async throws -> String {
-        try await ask("You change a text as the person asks. The request can be in Vietnamese or English. The result is in English. Return only the new text.", "Text: \(text)\nRequest: \(idea)\nNew text:", tokens: 700, sampling: .greedy)
+        try await ask("You change a text as the person asks. The request can be in any language. The result is in English. Return only the new text.", "Text: \(text)\nRequest: \(idea)\nNew text:", tokens: 700, sampling: .greedy)
     }
 
     func explain(_ word: String) async -> (meaning: String, example: String)? {

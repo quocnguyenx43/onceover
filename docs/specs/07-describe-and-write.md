@@ -11,7 +11,7 @@ Result    →  Hi Anna, could I take this Friday off? I'll finish the report bef
 
 ## Rules
 
-1. The description can be in Vietnamese or English. The result is in English.
+1. The description can be in any language that the Apple model knows. The result is in English.
 2. You see the text in the notch first. **Tab** inserts it, **R** tries again, **Esc** closes.
 3. If text is selected, the app changes that text: "make it shorter".
 4. It uses the text near your cursor for context, only when you press the shortcut.

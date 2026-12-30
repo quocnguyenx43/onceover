@@ -63,7 +63,17 @@ stateDiagram-v2
 
 ## Click the mark
 
-A click opens a menu: jump to the mistake, practice on or off, Describe and write, mask, dashboard, settings, pause for 1 hour. Items appear when their release is ready.
+A click opens a menu with what you do while you write: jump to the mistake, practice on or off, Describe and write, mask, pause for 1 hour.
+
+A click in another app closes the menu, Describe and write, the mask card, and a retype in the notch.
+
+## Menu bar
+
+The mark is also in the menu bar while the app runs. It is grey when nothing is checked. Its menu shows the state, the items of the notch menu, and Stats, Words, Settings and Quit.
+
+## Milestone
+
+A new step in a [mission](04-dashboard.md) opens the notch for 7 seconds: the mark becomes a tick, and small lights fall from it. It waits until the notch is quiet, so it never covers a mistake.
 
 ## Look
 

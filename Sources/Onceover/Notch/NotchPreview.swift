@@ -45,6 +45,7 @@ enum NotchPreview {
             ("correct", .correct(CorrectCard(text: fix, detail: "Verb tense: 5 of 7 right the first time", nextLevel: nil))),
             ("correct-level", .correct(CorrectCard(text: fix, detail: "Verb tense: 5 of 5 right the first time", nextLevel: .hint))),
             ("tip", .tip(word: "a considerable amount of", example: "It takes a considerable amount of time.")),
+            ("milestone", .milestone(Mission(kind: .words, count: 1_000).milestone)),
             ("write", .write(.ask)), ("write-working", .write(.working("xin nghỉ thứ 6, lịch sự, ngắn"))),
             ("write-result", .write(.result("Hi Anna, could I take this Friday off? I'll finish the report before then."))),
             ("write-failed", .write(.failed("Apple Intelligence is off. Turn it on in System Settings, then try again."))),

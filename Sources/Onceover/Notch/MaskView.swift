@@ -63,7 +63,8 @@ private struct MaskRow: View {
     }
 }
 
-private struct TickBox: View {
+/// The tick of the logo is on, a short grey line is off.
+struct TickBox: View {
     let isOn: Bool
     private static let tick = MarkShape.path(MarkShape.tick)
 

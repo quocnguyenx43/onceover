@@ -183,6 +183,7 @@ extension Coordinator {
 
     /// Counts the use of saved words, and offers one when the person writes something close. At most once a day for each word.
     func offerWord(in app: String) {
+        if case .milestone = state.notch { return }
         guard let snapshot else { return }
         let sentence = (snapshot.text as NSString).substring(with: TextScope.sentence(at: max(0, snapshot.caret - 1), in: snapshot.text)).lowercased()
         guard lastWordSentence != sentence else { return }

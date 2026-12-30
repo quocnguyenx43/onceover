@@ -18,10 +18,11 @@ final class LightDrop {
         try? await Task.sleep(for: .seconds(Self.flight))
     }
 
-    /// A few slow motes under the mark when the answer is right.
-    func burst(at point: CGPoint) {
+    /// A few slow motes under the mark when the answer is right. Many of them for a milestone.
+    func burst(at point: CGPoint, isBig: Bool = false) {
         guard !state.lessMotion, panel == nil else { return }
-        play(MotesView(), in: CGRect(x: point.x - 220, y: point.y - 200, width: 440, height: 220), seconds: 1.9)
+        let size = isBig ? CGSize(width: 900, height: 420) : CGSize(width: 440, height: 220)
+        play(MotesView(count: isBig ? 70 : 14, reach: isBig ? 2.4 : 1), in: CGRect(x: point.x - size.width / 2, y: point.y + 20 - size.height, width: size.width, height: size.height), seconds: isBig ? 2.6 : 1.9)
     }
 
     private func play(_ view: some View, in frame: CGRect, seconds: Double) {
@@ -84,17 +85,23 @@ private struct MotesView: View {
         let angle = Double.random(in: 0...Double.pi), speed = Double.random(in: 40...170), wait = Double.random(in: 0...0.12)
         let life = Double.random(in: 1...1.8), radius = Double.random(in: 1...2.6), mint = Double.random(in: 0...1)
     }
-    @State private var motes = (0..<14).map { _ in Mote() }
+    let reach: Double
+    @State private var motes: [Mote]
     @State private var began = Date.now
+
+    init(count: Int, reach: Double) {
+        self.reach = reach
+        _motes = State(initialValue: (0..<count).map { _ in Mote() })
+    }
 
     var body: some View {
         TimelineView(.animation) { timeline in
             Canvas { context, size in
                 for mote in motes {
-                    let time = timeline.date.timeIntervalSince(began) - mote.wait, age = time / mote.life
+                    let time = timeline.date.timeIntervalSince(began) - mote.wait, age = time / (mote.life * min(1.4, reach))
                     guard time > 0, age < 1 else { continue }
                     // Air slows a mote down: it goes 0.47 s x speed in total.
-                    let way = mote.speed * 0.47 * (1 - exp(-time / 0.47))
+                    let way = reach * mote.speed * 0.47 * (1 - exp(-time / 0.47))
                     let place = CGPoint(x: size.width / 2 + cos(mote.angle) * way * 1.4, y: 20 + sin(mote.angle) * way + 2.8 * time)
                     context.fill(circle(place, mote.radius * (1 - age / 2)), with: .color(Color.white.mix(with: NotchTone.mint, by: mote.mint).opacity(pow(1 - age, 1.5))))
                 }

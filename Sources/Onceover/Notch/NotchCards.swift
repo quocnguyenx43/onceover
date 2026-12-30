@@ -77,46 +77,62 @@ struct TipView: View {
     }
 }
 
+struct MilestoneView: View {
+    let card: MilestoneCard
+    let state: AppState
+
+    var body: some View {
+        CardRow {
+            FocusText(card.title)
+            Text(card.note).notchNote()
+        } buttons: {
+            NotchButton(title: "See stats") { state.perform(.open(.stats)) }
+        }
+    }
+}
+
+/// What you do while you write. Stats, Words, Settings and Quit are in the menu bar.
 struct MenuView: View {
     let state: AppState
 
     var body: some View {
-        VStack(spacing: 0) {
-            if !state.hasPermission { row("Allow access", .open(.onboarding)) }
-            row("Jump to the mistake", .jump, .jump)
-            row(state.preferences.practice ? "Turn practice off" : "Turn practice on", .togglePractice, .practice)
-            row("Describe and write", .openWrite, .write)
-            row("Mask or unmask", .mask, .mask)
-            row("Stats", .open(.stats))
-            row("Words", .open(.words))
-            row("Settings", .open(.settings))
-            row(state.isPaused ? "Resume" : "Pause for 1 hour", .pause)
-            row("Quit Onceover", .quit)
+        VStack(spacing: 2) {
+            if !state.hasPermission { row("Allow access", MenuIcon.access, .open(.onboarding)) }
+            row("Jump to the mistake", MenuIcon.jump, .jump, .jump)
+            MenuRow(title: "Practice mode", key: key(.practice), action: { state.perform(.togglePractice) }) { TickBox(isOn: state.preferences.practice).padding(2) }
+                .accessibilityValue(state.preferences.practice ? "On" : "Off")
+            row("Describe and write", MenuIcon.write, .openWrite, .write)
+            row("Mask or unmask", MenuIcon.mask, .mask, .mask)
+            row(state.isPaused ? "Resume" : "Pause for 1 hour", state.isPaused ? MenuIcon.resume : MenuIcon.pause, .pause)
         }
     }
 
-    private func row(_ title: String, _ action: Action, _ command: Command? = nil) -> some View {
-        MenuRow(title: title, key: command.flatMap { state.preferences.shortcuts[$0]?.symbols } ?? "") { state.perform(action) }
+    private func key(_ command: Command) -> String { state.preferences.shortcuts[command]?.symbols ?? "" }
+
+    private func row(_ title: String, _ symbol: String, _ action: Action, _ command: Command? = nil) -> some View {
+        MenuRow(title: title, key: command.map(key) ?? "", action: { state.perform(action) }) { Image(systemName: symbol).font(.system(size: 13, weight: .medium)) }
     }
 }
 
-private struct MenuRow: View {
+private struct MenuRow<Icon: View>: View {
     let title: String
     let key: String
     let action: () -> Void
+    @ViewBuilder let icon: Icon
     @State private var hovering = false
 
     var body: some View {
         Button(action: action) {
-            HStack {
+            HStack(spacing: 10) {
+                icon.foregroundStyle(hovering ? .white : NotchTone.soft).frame(width: 22, height: 22)
                 Text(title)
                 Spacer()
                 KeyHint(key: key)
             }
-            .font(.system(size: 14))
+            .font(.system(size: 14, weight: .medium))
             .foregroundStyle(hovering ? .white : NotchTone.row)
             .padding(.horizontal, 12)
-            .frame(height: 38)
+            .frame(height: 36)
             .background(.white.opacity(hovering ? 0.1 : 0), in: .rect(cornerRadius: 11))
             .contentShape(.rect)
         }
